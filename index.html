@@ -1,0 +1,3015 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finanças Kalebe • Controle & Cartões</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-app: #0b0e14;
+      --bg-sidebar: #10141d;
+      --bg-card: #151a26;
+      --bg-card-alt: #1b2130;
+      --bg-input: #0f131c;
+      --border: #252d3f;
+      --border-light: #313b52;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --purple: #a855f7;
+      --purple-bg: rgba(168, 85, 247, 0.16);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      display: flex;
+      min-height: 100vh;
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px 22px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #4338ca);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      transition: all 0.15s ease;
+      width: 100%;
+    }
+
+    .nav-item:hover {
+      background-color: var(--bg-card-alt);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background-color: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+      font-weight: 600;
+    }
+
+    .sidebar-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Main Layout */
+    .main-wrap {
+      flex: 1;
+      margin-left: 250px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background-color: rgba(11, 14, 20, 0.9);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .page-header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .page-header p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .month-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .month-switcher button {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    .month-switcher button:hover {
+      background-color: var(--bg-card-alt);
+      color: var(--text-primary);
+    }
+
+    .content {
+      padding: 24px 28px 60px;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-emerald {
+      background-color: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .btn-emerald:hover {
+      background-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover {
+      background-color: var(--bg-card-alt);
+      border-color: var(--border-light);
+    }
+
+    .btn-danger {
+      background-color: var(--rose-bg);
+      color: #fb7185;
+      border-color: rgba(244, 63, 94, 0.3);
+    }
+    .btn-danger:hover {
+      background-color: rgba(244, 63, 94, 0.24);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      padding: 5px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .icon-btn:hover {
+      background-color: var(--bg-card-alt);
+      color: var(--text-primary);
+      border-color: var(--border);
+    }
+
+    /* Cards & Grids */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .kpi-foot {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .text-emerald { color: #34d399; }
+    .text-rose { color: #fb7185; }
+    .text-amber { color: #fbbf24; }
+    .text-indigo { color: #818cf8; }
+
+    /* Emergency Reserve & Caixinhas Thermometer */
+    .thermo-card {
+      margin-bottom: 20px;
+      background: linear-gradient(180deg, #161c29 0%, #131824 100%);
+    }
+
+    .thermo-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .thermo-stat-box {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .thermo-stat-box .label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .thermo-stat-box .val {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .thermo-track-wrap {
+      position: relative;
+      padding-top: 22px;
+      padding-bottom: 8px;
+    }
+
+    .thermo-track {
+      height: 16px;
+      background-color: #0d111a;
+      border: 1px solid var(--border-light);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .thermo-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f43f5e 0%, #f59e0b 35%, #10b981 70%, #34d399 100%);
+      transition: width 0.4s ease;
+    }
+
+    .thermo-marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .thermo-marker-top {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      margin-bottom: 4px;
+    }
+
+    .thermo-marker-line {
+      width: 2px;
+      height: 20px;
+      background-color: rgba(241, 245, 249, 0.45);
+    }
+
+    /* Caixinhas Grid & Cards */
+    .caixinha-card {
+      background: linear-gradient(180deg, #161c29 0%, #131824 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .caixinha-stats-mini {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .caixinha-stat-item {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .caixinha-stat-item .label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .caixinha-stat-item .val {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .caixinha-bar-bg {
+      height: 12px;
+      background-color: #0d111a;
+      border: 1px solid var(--border-light);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .caixinha-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Progress Bars & Rankings */
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rank-item {
+      padding: 10px 12px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .rank-item:hover, .rank-item.selected {
+      border-color: var(--primary);
+    }
+
+    .rank-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .rank-name {
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rank-val {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .bar-bg {
+      height: 6px;
+      background-color: #1e2536;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6366f1, #818cf8);
+      transition: width 0.3s ease;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background-color: var(--bg-card-alt);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .badge-purple {
+      background-color: var(--purple-bg);
+      color: #d8b4fe;
+      border-color: rgba(168, 85, 247, 0.35);
+    }
+
+    .badge-emerald {
+      background-color: var(--emerald-bg);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .badge-amber {
+      background-color: var(--amber-bg);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .badge-rose {
+      background-color: var(--rose-bg);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    /* Credit Card Visuals */
+    .cc-tile {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .cc-tile.active {
+      border-color: var(--primary);
+      background-color: #181e2e;
+    }
+
+    .cc-tile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .cc-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    /* Transaction Rows */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .tx-row:hover {
+      border-color: var(--border-light);
+    }
+
+    .tx-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .tx-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background-color: rgba(99, 102, 241, 0.16);
+      color: #a5b4fc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .tx-desc {
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tx-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Forms & Inputs */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    input, select, textarea {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+    }
+
+    .modal.modal-lg {
+      max-width: 1040px;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* OFX Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background-color: var(--bg-input);
+      color: var(--text-secondary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .parcel-inputs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .parcel-inputs input {
+      width: 46px;
+      padding: 4px 6px;
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .sr-file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-light);
+      border-radius: var(--radius);
+      padding: 22px;
+      text-align: center;
+      background-color: var(--bg-input);
+      transition: border-color 0.15s ease;
+    }
+
+    .dropzone:hover {
+      border-color: var(--primary);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: #1e293b;
+      color: #f8fafc;
+      border: 1px solid var(--primary);
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      box-shadow: var(--shadow);
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+    }
+
+    @media (max-width: 960px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .main-wrap {
+        margin-left: 0;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .grid-4, .thermo-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .grid-3, .grid-2, .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .topbar {
+        padding: 14px 16px;
+      }
+      .content {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-icon">FK</div>
+      <div>
+        <div class="brand-title">Finanças Kalebe</div>
+        <div class="brand-sub">Controle &amp; Cartões</div>
+      </div>
+    </div>
+
+    <nav class="nav-list">
+      <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Raio-X do Mês</button>
+      <button class="nav-item" data-tab="cards" onclick="switchTab('cards')">💳 Cartões &amp; Faturas</button>
+      <button class="nav-item" data-tab="extract" onclick="switchTab('extract')">🧾 Extrato</button>
+      <button class="nav-item" data-tab="forecast" onclick="switchTab('forecast')">📅 Previsão Futura</button>
+      <button class="nav-item" data-tab="categories" onclick="switchTab('categories')">🏷️ Categorias</button>
+      <button class="nav-item" data-tab="reserva" onclick="switchTab('reserva')">🛡️ Reserva &amp; Caixinhas</button>
+      <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">⚙️ Ajustes &amp; Nuvem</button>
+    </nav>
+
+    <div class="sidebar-actions">
+      <button class="btn btn-emerald" onclick="openTxModal(null, true)">🏠 + Contas da Casa</button>
+      <button class="btn btn-primary" onclick="openTxModal()">＋ Novo Lançamento</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="btn btn-secondary btn-sm mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+        <div class="page-header">
+          <h1 id="pageTitle">Raio-X do Mês</h1>
+          <p id="pageSubtitle">Visão consolidada por vencimento de fatura, reserva de emergência e débitos do mês</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button class="btn btn-secondary" onclick="openOfxModal()">📥 Importar OFX</button>
+        <div class="month-switcher">
+          <button onclick="changeMonth(-1)" title="Mês anterior">‹</button>
+          <span id="currentMonthLabel">Dezembro De 2026</span>
+          <button onclick="changeMonth(1)" title="Próximo mês">›</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="appContent"></main>
+  </div>
+
+  <!-- Modal: Novo / Editar Lançamento -->
+  <div class="modal-backdrop" id="txModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="txModalTitle">Novo Lançamento</h3>
+        <button class="icon-btn" onclick="closeModal('txModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="txForm" class="form-grid" onsubmit="saveTxForm(event)">
+          <input type="hidden" id="txId" />
+          <div class="form-group">
+            <label>Tipo</label>
+            <select id="txTipo" onchange="updateSubcategorySelect()">
+              <option value="despesa">Despesa / Saída</option>
+              <option value="receita">Receita / Entrada</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Data da Compra / Movimento</label>
+            <input type="date" id="txData" required />
+          </div>
+          <div class="form-group full">
+            <label>Descrição</label>
+            <input type="text" id="txDescricao" placeholder="Ex: Liso Laser Curitiba, HBO, Mercado..." required />
+          </div>
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="txCategoria" onchange="updateSubcategorySelect()"></select>
+          </div>
+          <div class="form-group">
+            <label>Subcategoria</label>
+            <select id="txSubcategoria"></select>
+          </div>
+          <div class="form-group">
+            <label>Forma de Pagamento / Cartão</label>
+            <select id="txPagamento"></select>
+          </div>
+          <div class="form-group">
+            <label>Valor (R$)</label>
+            <input type="number" step="0.01" id="txValor" placeholder="0.00" required />
+          </div>
+          <div class="form-group">
+            <label>Parcela Atual</label>
+            <input type="number" min="1" max="60" id="txParcelaAtual" value="1" />
+          </div>
+          <div class="form-group">
+            <label>Total de Parcelas</label>
+            <input type="number" min="1" max="60" id="txTotalParcelas" value="1" />
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="txStatus">
+              <option value="pendente">Pendente</option>
+              <option value="pago">Pago</option>
+            </select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 0;">
+              <input type="checkbox" id="txRecorrente" />
+              <span>Repetir por 12 meses (Fixo)</span>
+            </label>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('txModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="document.getElementById('txForm').requestSubmit()">Salvar Lançamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Criar / Editar Caixinha -->
+  <div class="modal-backdrop" id="caixinhaModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="caixinhaModalTitle">Nova Caixinha / Objetivo</h3>
+        <button class="icon-btn" onclick="closeModal('caixinhaModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="caixinhaForm" class="form-grid" onsubmit="saveCaixinhaForm(event)">
+          <input type="hidden" id="cxId" />
+          <div class="form-group full">
+            <label>Nome da Caixinha / Objetivo</label>
+            <input type="text" id="cxNome" placeholder="Ex: Viagem Férias, Troca de Carro, Móveis Apartamento..." required />
+          </div>
+          <div class="form-group">
+            <label>Ícone (Emoji)</label>
+            <select id="cxIcone">
+              <option value="✈️">✈️ Viagem</option>
+              <option value="🛍️">🛍️ Compra Grande</option>
+              <option value="🏠">🏠 Casa / Imóvel</option>
+              <option value="🚗">🚗 Carro / Veículo</option>
+              <option value="💻">💻 Eletrônicos / Setup</option>
+              <option value="🐾">🐾 Pets</option>
+              <option value="🎓">🎓 Estudos / Curso</option>
+              <option value="🎯">🎯 Objetivo Geral</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Cor da Barra</label>
+            <input type="color" id="cxCor" value="#10b981" style="height:38px;padding:3px;" />
+          </div>
+          <div class="form-group">
+            <label>Valor da Meta (R$)</label>
+            <input type="number" step="0.01" min="1" id="cxMeta" placeholder="5000.00" required />
+          </div>
+          <div class="form-group">
+            <label>Saldo Inicial Já Guardado (R$)</label>
+            <input type="number" step="0.01" min="0" id="cxAtual" value="0" required />
+          </div>
+          <div class="form-group full">
+            <label>Prazo Alvo (Opcional)</label>
+            <input type="date" id="cxPrazo" />
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('caixinhaModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="document.getElementById('caixinhaForm').requestSubmit()">Salvar Caixinha</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Movimentar Caixinha (Aporte / Resgate com débito/crédito em conta) -->
+  <div class="modal-backdrop" id="cxMoveModal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 id="cxMoveTitle">Movimentar Caixinha</h3>
+        <button class="icon-btn" onclick="closeModal('cxMoveModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="cxMoveForm" class="form-grid" onsubmit="saveCaixinhaMove(event)">
+          <input type="hidden" id="cxMoveId" />
+          <div class="form-group">
+            <label>Operação</label>
+            <select id="cxMoveTipo">
+              <option value="aporte">➕ Aportar (Debita do Saldo)</option>
+              <option value="resgate">➖ Resgatar (Volta p/ Saldo)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Valor (R$)</label>
+            <input type="number" step="0.01" min="0.01" id="cxMoveValor" placeholder="0.00" required />
+          </div>
+          <div class="form-group">
+            <label>Data do Movimento</label>
+            <input type="date" id="cxMoveData" required />
+          </div>
+          <div class="form-group">
+            <label>Conta / Forma de Pagamento</label>
+            <select id="cxMovePagamento">
+              <option value="Pix">Pix</option>
+              <option value="Débito">Débito</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Boleto / Conta">Boleto / Conta</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <div class="card-sub" style="background:var(--bg-input);padding:9px 11px;border-radius:8px;border:1px solid var(--border);">
+              O valor aportado será lançado como saída paga na conta escolhida, descontando imediatamente do seu <strong>Saldo em Conta</strong> do mês.
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('cxMoveModal')">Cancelar</button>
+        <button class="btn btn-emerald" onclick="document.getElementById('cxMoveForm').requestSubmit()">Confirmar Movimento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Movimentar Reserva de Emergência (Aporte / Resgate com débito/crédito em conta) -->
+  <div class="modal-backdrop" id="reservaMoveModal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 id="reservaMoveTitle">🛡️ Reserva de Emergência</h3>
+        <button class="icon-btn" onclick="closeModal('reservaMoveModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="reservaMoveForm" class="form-grid" onsubmit="saveReservaMove(event)">
+          <div class="form-group">
+            <label>Operação</label>
+            <select id="resMoveTipo">
+              <option value="aporte">➕ Aportar (Debita do Saldo)</option>
+              <option value="resgate">➖ Resgatar (Volta p/ Saldo)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Valor (R$)</label>
+            <input type="number" step="0.01" min="0.01" id="resMoveValor" placeholder="0.00" required />
+          </div>
+          <div class="form-group">
+            <label>Data do Movimento</label>
+            <input type="date" id="resMoveData" required />
+          </div>
+          <div class="form-group">
+            <label>Conta / Forma de Pagamento</label>
+            <select id="resMovePagamento">
+              <option value="Pix">Pix</option>
+              <option value="Débito">Débito</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Boleto / Conta">Boleto / Conta</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <div class="card-sub" style="background:var(--bg-input);padding:9px 11px;border-radius:8px;border:1px solid var(--border);">
+              O aporte é debitado do seu <strong>Saldo em Conta</strong> (registrado como saída paga) e somado ao Termômetro da Reserva de Emergência.
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('reservaMoveModal')">Cancelar</button>
+        <button class="btn btn-emerald" onclick="document.getElementById('reservaMoveForm').requestSubmit()">Confirmar Movimento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Adicionar / Editar Cartão -->
+  <div class="modal-backdrop" id="cardModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="cardModalTitle">Configurar Cartão</h3>
+        <button class="icon-btn" onclick="closeModal('cardModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="cardForm" class="form-grid" onsubmit="saveCardForm(event)">
+          <input type="hidden" id="cardId" />
+          <div class="form-group full">
+            <label>Nome do Cartão</label>
+            <input type="text" id="cardNome" placeholder="Ex: Nubank, Mercado Pago, C&A" required />
+          </div>
+          <div class="form-group">
+            <label>Dia de Fechamento da Fatura</label>
+            <input type="number" min="1" max="31" id="cardFechamento" required />
+          </div>
+          <div class="form-group">
+            <label>Dia de Vencimento da Fatura</label>
+            <input type="number" min="1" max="31" id="cardVencimento" required />
+          </div>
+          <div class="form-group">
+            <label>Limite Total (R$)</label>
+            <input type="number" step="0.01" id="cardLimite" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Cor de Identificação</label>
+            <input type="color" id="cardCor" value="#8b5cf6" style="height:38px;padding:3px;" />
+          </div>
+          <div class="form-group full">
+            <div class="card-sub" id="cardRulePreview" style="background:var(--bg-input);padding:10px;border-radius:8px;border:1px solid var(--border);"></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('cardModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="document.getElementById('cardForm').requestSubmit()">Salvar Cartão</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Importar OFX -->
+  <div class="modal-backdrop" id="ofxModal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>Importar Arquivo OFX (.ofx)</h3>
+          <p class="card-sub">Edite parcelas (Atual/Total) e marque despesas recorrentes antes de confirmar</p>
+        </div>
+        <button class="icon-btn" onclick="closeModal('ofxModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="dropzone" id="ofxDropzone">
+          <p style="font-weight:600;margin-bottom:6px;">Selecione o extrato ou fatura .OFX (Nubank, Mercado Pago, Caixa)</p>
+          <p class="card-sub" style="margin-bottom:12px;">Detecção automática de parcelas (ex: 1/12) e prevenção de duplicidades</p>
+          <label for="ofxFileInput" class="btn btn-primary" style="display:inline-flex;cursor:pointer;">📂 Selecionar Arquivo .OFX</label>
+          <input type="file" id="ofxFileInput" class="sr-file-input" accept=".ofx,.OFX,text/plain" onchange="handleOfxFileSelect(event)" />
+        </div>
+
+        <div class="form-grid" style="grid-template-columns: repeat(3, 1fr); margin-top:14px;">
+          <div class="form-group">
+            <label>Conta / Cartão de Destino</label>
+            <select id="ofxTargetAccount" onchange="recomputeOfxCompetencias()"></select>
+          </div>
+          <div class="form-group">
+            <label>Status Padrão</label>
+            <select id="ofxDefaultStatus">
+              <option value="pendente">Pendente (Fatura Aberta)</option>
+              <option value="pago">Pago</option>
+            </select>
+          </div>
+          <div class="form-group" style="justify-content:flex-end;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 0;">
+              <input type="checkbox" id="ofxInvertSign" onchange="toggleOfxSign()" />
+              <span>Inverter sinal (+/-)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="ofxPreviewContainer" style="display:none;margin-top:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <span class="badge badge-emerald" id="ofxSummaryBadge">0 lançamentos encontrados</span>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-secondary btn-sm" onclick="selectAllOfx(true)">Marcar Todos</button>
+              <button class="btn btn-secondary btn-sm" onclick="selectAllOfx(false)">Desmarcar Todos</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" checked onchange="selectAllOfx(this.checked)" /></th>
+                  <th>Compra</th>
+                  <th>Fatura / Mês</th>
+                  <th>Descrição</th>
+                  <th>Categoria / Subcategoria</th>
+                  <th>Parcelas (Atual / Total)</th>
+                  <th style="text-align:center;">Recorr. (12m)</th>
+                  <th style="text-align:right;">Valor (R$)</th>
+                </tr>
+              </thead>
+              <tbody id="ofxTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal('ofxModal')">Fechar</button>
+        <button class="btn btn-primary" id="btnConfirmOfx" onclick="confirmOfxImport()" disabled>Confirmar Importação</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'financas_kalebe_v4_full';
+    const CLOUD_CFG_KEY = 'financas_kalebe_supabase_cfg';
+
+    const DEFAULT_CATEGORIES = {
+      'Alimentação': ['Mercado', 'Feira', 'Restaurante', 'iFood / Delivery', 'Padaria / Café'],
+      'Transporte': ['Uber', 'Ônibus / URBS', 'Combustível', 'Estacionamento / Pedágio'],
+      'Casa': ['Aluguel', 'Condomínio', 'Energia / Água / Gás', 'Internet', 'Telefone', 'Manutenção / Decor'],
+      'Assinaturas (Lazer & Serviços)': ['Streaming', 'Software / Nuvem', 'Clube / Assinatura'],
+      'Saúde & Bem-estar': ['Farmácia', 'Consulta / Exame', 'Estética / Cuidados', 'Academia'],
+      'Pets': ['Ração / Petiscos', 'Veterinário & Remédios', 'Creche / Hotel', 'Brinquedos & Acessórios'],
+      'Lazer & Pessoal': ['Roupas', 'Jogos / Entretenimento', 'Viagens', 'Presentes'],
+      'Estudos': ['Cursos / Workshops', 'Livros'],
+      'Investimentos & Reservas': ['Reserva de Emergência', 'Caixinhas / Objetivos'],
+      'Outras Saídas': ['Taxas / Impostos', 'Diversos'],
+      'Receitas': ['Salário', 'Freelance / Projeto', 'Reembolso', 'Outros']
+    };
+
+    const DEFAULT_CARDS = [
+      { id: 'card_nubank', nome: 'Nubank', fechamento: 8, vencimento: 15, limite: 5000, cor: '#8b5cf6' },
+      { id: 'card_mp', nome: 'Mercado Pago', fechamento: 10, vencimento: 17, limite: 3000, cor: '#0ea5e9' },
+      { id: 'card_cea', nome: 'C&A', fechamento: 5, vencimento: 12, limite: 1500, cor: '#f43f5e' }
+    ];
+
+    const MONTH_NAMES = [
+      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+    ];
+
+    let state = {
+      activeTab: 'dashboard',
+      viewYear: 2026,
+      viewMonth: 12, // 1-12
+      selectedCardId: 'card_nubank',
+      selectedCategoryFilter: null,
+      transactions: [],
+      cards: JSON.parse(JSON.stringify(DEFAULT_CARDS)),
+      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      reserva: { custoBase: 3200, modoCalculo: 'manual', saldoAnterior: 0 },
+      caixinhas: []
+    };
+
+    let cloudConfig = {
+      url: 'https://efjwkwexjovphxjkipuj.supabase.co',
+      key: ''
+    };
+
+    let supabaseClient = null;
+    let parsedOfxRows = [];
+
+    // Normalização segura de categorias (compatível com formatos antigos do localStorage)
+    function normalizeCategories(rawCats) {
+      const normalized = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      if (!rawCats || typeof rawCats !== 'object') return normalized;
+
+      if (Array.isArray(rawCats)) {
+        rawCats.forEach(item => {
+          if (item && item.nome) {
+            const subs = Array.isArray(item.subs)
+              ? item.subs
+              : (Array.isArray(item.subcategorias) ? item.subcategorias : ['Geral']);
+            normalized[item.nome] = subs.map(String);
+          }
+        });
+        return normalized;
+      }
+
+      Object.entries(rawCats).forEach(([cat, subs]) => {
+        if (Array.isArray(subs)) {
+          normalized[cat] = subs.map(String);
+        } else if (subs && typeof subs === 'object') {
+          normalized[cat] = Object.values(subs).map(String);
+        } else if (!normalized[cat]) {
+          normalized[cat] = ['Geral'];
+        }
+      });
+
+      if (!normalized['Investimentos & Reservas']) {
+        normalized['Investimentos & Reservas'] = ['Reserva de Emergência', 'Caixinhas / Objetivos'];
+      }
+      return normalized;
+    }
+
+    // Initialization
+    function init() {
+      loadLocalState();
+      loadCloudConfig();
+      updateMonthHeader();
+      renderApp();
+      if (cloudConfig.url && cloudConfig.key) {
+        initSupabaseClient(false);
+      }
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('financas_kalebe_v3_full');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.transactions)) state.transactions = parsed.transactions;
+          if (Array.isArray(parsed.cards) && parsed.cards.length) state.cards = parsed.cards;
+          state.categories = normalizeCategories(parsed.categories);
+          if (parsed.reserva) {
+            state.reserva = {
+              custoBase: Number(parsed.reserva.custoBase ?? 3200),
+              modoCalculo: parsed.reserva.modoCalculo || 'manual',
+              saldoAnterior: Number(parsed.reserva.saldoAnterior ?? 0)
+            };
+          }
+          if (Array.isArray(parsed.caixinhas)) state.caixinhas = parsed.caixinhas;
+        }
+      } catch (e) {
+        console.error('Erro ao ler localStorage:', e);
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          transactions: state.transactions,
+          cards: state.cards,
+          categories: normalizeCategories(state.categories),
+          reserva: state.reserva,
+          caixinhas: state.caixinhas
+        }));
+      } catch (e) {
+        console.error('Erro ao salvar localStorage:', e);
+      }
+    }
+
+    function loadCloudConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.url) cloudConfig.url = parsed.url;
+          if (parsed.key) cloudConfig.key = parsed.key;
+        }
+      } catch (e) {}
+    }
+
+    function initSupabaseClient(pullAfter = false) {
+      if (!cloudConfig.url || !cloudConfig.key || !window.supabase) return;
+      try {
+        supabaseClient = window.supabase.createClient(cloudConfig.url.trim(), cloudConfig.key.trim());
+        if (pullAfter) pullFromSupabase();
+      } catch (e) {
+        console.error('Erro ao iniciar Supabase:', e);
+      }
+    }
+
+    // Core Billing Cycle Engine (Fechamento & Vencimento)
+    function findCardByPayment(pagamento) {
+      if (!pagamento) return null;
+      const clean = pagamento.trim().toLowerCase();
+      return state.cards.find(c => c.nome.trim().toLowerCase() === clean) || null;
+    }
+
+    function getCompetenciaYM(tx) {
+      if (!tx || !tx.data) return getCurrentViewYM();
+      const parts = tx.data.split('-').map(Number);
+      if (parts.length < 3) return tx.data.slice(0, 7);
+      let [year, month, day] = parts;
+
+      if (tx.tipo === 'despesa') {
+        const card = findCardByPayment(tx.cartao || tx.pagamento);
+        if (card) {
+          const fechamento = Number(card.fechamento) || 8;
+          const vencimento = Number(card.vencimento) || 15;
+          if (day >= fechamento) {
+            month += 1;
+          }
+          if (vencimento < fechamento) {
+            month += 1;
+          }
+          while (month > 12) {
+            month -= 12;
+            year += 1;
+          }
+        }
+      }
+      return `${year}-${String(month).padStart(2, '0')}`;
+    }
+
+    function formatYMShort(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      return `${MONTH_NAMES[m - 1].slice(0, 3)}/${String(y).slice(2)}`;
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function getCurrentViewYM() {
+      return `${state.viewYear}-${String(state.viewMonth).padStart(2, '0')}`;
+    }
+
+    function addMonthsToDate(isoDate, monthsToAdd) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const target = new Date(y, (m - 1) + monthsToAdd, 1);
+      const maxDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+      const clampedDay = Math.min(d, maxDay);
+      return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    // Navigation & Month Controls
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      const titles = {
+        dashboard: ['Raio-X do Mês', 'Gastos consolidados por vencimento de fatura, reserva de emergência e débitos'],
+        cards: ['Cartões & Faturas', 'Ciclo de fechamento, vencimento e faturas abertas por cartão'],
+        extract: ['Extrato Geral', 'Consulte e edite lançamentos por competência ou data da compra'],
+        forecast: ['Previsão Futura', 'Projeção de faturas, parcelamentos e despesas recorrentes'],
+        categories: ['Categorias & Subcategorias', 'Organize sua estrutura de classificação'],
+        reserva: ['Reserva de Emergência & Caixinhas', 'Configure sua reserva de emergência e metas com débito direto do saldo em conta'],
+        settings: ['Ajustes & Nuvem', 'Sincronização Supabase e backup JSON']
+      };
+      document.getElementById('pageTitle').textContent = titles[tab][0];
+      document.getElementById('pageSubtitle').textContent = titles[tab][1];
+      document.getElementById('sidebar').classList.remove('open');
+      renderApp();
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('open');
+    }
+
+    function changeMonth(delta) {
+      state.viewMonth += delta;
+      if (state.viewMonth > 12) {
+        state.viewMonth = 1;
+        state.viewYear += 1;
+      } else if (state.viewMonth < 1) {
+        state.viewMonth = 12;
+        state.viewYear -= 1;
+      }
+      updateMonthHeader();
+      renderApp();
+    }
+
+    function updateMonthHeader() {
+      document.getElementById('currentMonthLabel').textContent =
+        `${MONTH_NAMES[state.viewMonth - 1]} De ${state.viewYear}`;
+    }
+
+    // Render Router
+    function renderApp() {
+      const root = document.getElementById('appContent');
+      try {
+        if (state.activeTab === 'dashboard') root.innerHTML = renderDashboard();
+        else if (state.activeTab === 'cards') root.innerHTML = renderCards();
+        else if (state.activeTab === 'extract') root.innerHTML = renderExtract();
+        else if (state.activeTab === 'forecast') root.innerHTML = renderForecast();
+        else if (state.activeTab === 'categories') root.innerHTML = renderCategories();
+        else if (state.activeTab === 'reserva') root.innerHTML = renderReservaTab();
+        else if (state.activeTab === 'settings') root.innerHTML = renderSettings();
+      } catch (err) {
+        console.error('Erro ao renderizar aba:', err);
+        root.innerHTML = `<div class="card"><div class="card-title">Ops! Algo inesperadamente falhou ao carregar esta aba</div><p class="card-sub" style="margin-top:6px;">${err.message || err}</p></div>`;
+      }
+    }
+
+    // Helper: Compute Emergency Reserve Metrics (baseado em saldoAnterior + aportes/resgates da Reserva)
+    function computeReservaMetrics(ym, totalDespesasReaisMes) {
+      const custoBase = Number(state.reserva?.custoBase) || 3200;
+      const modoCalc = state.reserva?.modoCalculo || 'manual';
+      const custoMensal = (modoCalc === 'automatico' && totalDespesasReaisMes > 0) ? totalDespesasReaisMes : custoBase;
+      const saldoAnterior = Number(state.reserva?.saldoAnterior) || 0;
+
+      const movsReserva = state.transactions
+        .filter(t =>
+          getCompetenciaYM(t) <= ym &&
+          t.categoria === 'Investimentos & Reservas' &&
+          t.subcategoria === 'Reserva de Emergência'
+        )
+        .reduce((acc, t) => acc + (t.tipo === 'despesa' ? Number(t.valor || 0) : -Number(t.valor || 0)), 0);
+
+      const reservaTotal = Math.max(0, saldoAnterior + movsReserva);
+      const meta6Meses = custoMensal * 6;
+      const meta12Meses = custoMensal * 12;
+      const mesesCobertos = custoMensal > 0 ? (reservaTotal / custoMensal) : 0;
+      const thermoPct = Math.min(100, Math.max(0, (mesesCobertos / 12) * 100));
+      const faltaPara6m = Math.max(0, meta6Meses - reservaTotal);
+
+      let statusReservaBadge = '<span class="badge badge-rose">Crítico (&lt; 3 meses)</span>';
+      if (mesesCobertos >= 6) statusReservaBadge = '<span class="badge badge-emerald">Ideal (6+ meses)</span>';
+      else if (mesesCobertos >= 3) statusReservaBadge = '<span class="badge badge-amber">Em Construção (3–6 meses)</span>';
+
+      return {
+        custoMensal,
+        modoCalc,
+        reservaTotal,
+        meta6Meses,
+        meta12Meses,
+        mesesCobertos,
+        thermoPct,
+        faltaPara6m,
+        statusReservaBadge
+      };
+    }
+
+    function renderEmergencyThermoCard(r) {
+      return `
+        <div class="card thermo-card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🌡️ Termômetro da Reserva de Emergência</div>
+              <div class="card-sub">
+                Custo de vida ${r.modoCalc === 'automatico' ? 'automático (gasto do mês)' : 'base manual'}: <strong>${formatBRL(r.custoMensal)}/mês</strong>
+                • <a href="#" onclick="switchTab('reserva');return false;" style="color:#a5b4fc;text-decoration:none;">Configurar parâmetros</a>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              ${r.statusReservaBadge}
+              <span class="badge badge-purple">${r.mesesCobertos.toFixed(1)} meses cobertos</span>
+              <button class="btn btn-emerald btn-sm" onclick="openReservaMoveModal()" title="Aportar ou resgatar da Reserva debitando do saldo em conta">± Aporte</button>
+            </div>
+          </div>
+
+          <div class="thermo-stats">
+            <div class="thermo-stat-box">
+              <div class="label">Reserva Total Atual</div>
+              <div class="val text-emerald">${formatBRL(r.reservaTotal)}</div>
+            </div>
+            <div class="thermo-stat-box">
+              <div class="label">Meta Mínima (3 meses)</div>
+              <div class="val">${formatBRL(r.custoMensal * 3)}</div>
+            </div>
+            <div class="thermo-stat-box">
+              <div class="label">Meta Ideal (6 meses)</div>
+              <div class="val text-indigo">${formatBRL(r.meta6Meses)}</div>
+            </div>
+            <div class="thermo-stat-box">
+              <div class="label">${r.faltaPara6m > 0 ? 'Falta para Meta Ideal (6m)' : 'Superávit acima de 6m'}</div>
+              <div class="val ${r.faltaPara6m > 0 ? 'text-amber' : 'text-emerald'}">
+                ${r.faltaPara6m > 0 ? formatBRL(r.faltaPara6m) : '+' + formatBRL(r.reservaTotal - r.meta6Meses)}
+              </div>
+            </div>
+          </div>
+
+          <div class="thermo-track-wrap">
+            <div class="thermo-marker" style="left:25%;">
+              <span class="thermo-marker-top">3m (${formatBRL(r.custoMensal * 3)})</span>
+              <div class="thermo-marker-line"></div>
+            </div>
+            <div class="thermo-marker" style="left:50%;">
+              <span class="thermo-marker-top" style="color:#34d399;">6m Ideal (${formatBRL(r.meta6Meses)})</span>
+              <div class="thermo-marker-line" style="background:#34d399;"></div>
+            </div>
+            <div class="thermo-marker" style="left:96%;">
+              <span class="thermo-marker-top">12m (${formatBRL(r.meta12Meses)})</span>
+              <div class="thermo-marker-line"></div>
+            </div>
+
+            <div class="thermo-track">
+              <div class="thermo-fill" style="width:${r.thermoPct}%;"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCaixinhasSection(isDashboard = false) {
+      if (!state.caixinhas.length) return '';
+
+      return `
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎯 Caixinhas &amp; Objetivos Planejados</div>
+              <div class="card-sub">Aportes debitam diretamente do seu saldo em conta do mês</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              ${isDashboard ? `<button class="btn btn-secondary btn-sm" onclick="switchTab('reserva')">Gerenciar Caixinhas</button>` : ''}
+              <button class="btn btn-primary btn-sm" onclick="openCaixinhaModal()">＋ Nova Caixinha</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:0;">
+            ${state.caixinhas.map(cx => {
+              const meta = Math.max(1, Number(cx.meta) || 1);
+              const atual = Math.max(0, Number(cx.atual) || 0);
+              const falta = Math.max(0, meta - atual);
+              const pct = Math.min(100, (atual / meta) * 100);
+              const concluida = atual >= meta;
+              const cor = cx.cor || '#10b981';
+
+              return `
+                <div class="caixinha-card">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                    <div>
+                      <div style="font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:6px;">
+                        <span>${cx.icone || '🎯'}</span>
+                        <span>${cx.nome}</span>
+                        ${concluida ? '<span class="badge badge-emerald">Meta Atingida!</span>' : `<span class="badge badge-purple">${pct.toFixed(0)}%</span>`}
+                      </div>
+                      <div class="card-sub" style="margin-top:2px;">
+                        ${cx.prazo ? `Prazo alvo: ${formatDateBR(cx.prazo)}` : 'Sem data limite definida'}
+                      </div>
+                    </div>
+                    <div style="display:flex;gap:4px;">
+                      <button class="btn btn-emerald btn-sm" onclick="openCxMoveModal('${cx.id}')" title="Aportar debitando da conta ou resgatar">± Aporte</button>
+                      <button class="icon-btn" onclick="openCaixinhaModal('${cx.id}')" title="Editar caixinha">✏️</button>
+                      <button class="icon-btn" onclick="deleteCaixinha('${cx.id}')" title="Excluir caixinha">🗑️</button>
+                    </div>
+                  </div>
+
+                  <div class="caixinha-stats-mini">
+                    <div class="caixinha-stat-item">
+                      <div class="label">Guardado</div>
+                      <div class="val text-emerald">${formatBRL(atual)}</div>
+                    </div>
+                    <div class="caixinha-stat-item">
+                      <div class="label">Meta</div>
+                      <div class="val">${formatBRL(meta)}</div>
+                    </div>
+                    <div class="caixinha-stat-item">
+                      <div class="label">${falta > 0 ? 'Falta' : 'Excedente'}</div>
+                      <div class="val ${falta > 0 ? 'text-amber' : 'text-emerald'}">${falta > 0 ? formatBRL(falta) : '+' + formatBRL(atual - meta)}</div>
+                    </div>
+                  </div>
+
+                  <div class="caixinha-bar-bg">
+                    <div class="caixinha-bar-fill" style="width:${pct}%;background:${cor};"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // 1. Dashboard (Raio-X do Mês)
+    function renderDashboard() {
+      const ym = getCurrentViewYM();
+      const monthTxs = state.transactions.filter(t => getCompetenciaYM(t) === ym);
+
+      const receitas = monthTxs.filter(t => t.tipo === 'receita').reduce((s, t) => s + Number(t.valor || 0), 0);
+      const despesasList = monthTxs.filter(t => t.tipo === 'despesa');
+      const totalDespesas = despesasList.reduce((s, t) => s + Number(t.valor || 0), 0);
+
+      const totalAportes = despesasList
+        .filter(t => t.categoria === 'Investimentos & Reservas')
+        .reduce((s, t) => s + Number(t.valor || 0), 0);
+
+      const totalCartoes = despesasList
+        .filter(t => findCardByPayment(t.cartao || t.pagamento))
+        .reduce((s, t) => s + Number(t.valor || 0), 0);
+
+      const totalDebitoPix = totalDespesas - totalCartoes;
+      const saldo = receitas - totalDespesas;
+
+      const reservaMetrics = computeReservaMetrics(ym, totalDespesas - totalAportes);
+
+      // Agrupar por Categoria
+      const catMap = {};
+      despesasList.forEach(t => {
+        const c = t.categoria || 'Outras Saídas';
+        catMap[c] = (catMap[c] || 0) + Number(t.valor || 0);
+      });
+      const catRanking = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+
+      // Agrupar por Subcategoria
+      const subMap = {};
+      despesasList.forEach(t => {
+        const c = t.categoria || 'Outras Saídas';
+        if (state.selectedCategoryFilter && c !== state.selectedCategoryFilter) return;
+        const sName = t.subcategoria || 'Geral';
+        const key = `${c}|||${sName}`;
+        if (!subMap[key]) subMap[key] = { categoria: c, subcategoria: sName, total: 0 };
+        subMap[key].total += Number(t.valor || 0);
+      });
+      const subRanking = Object.values(subMap).sort((a, b) => b.total - a.total);
+      const subBaseTotal = state.selectedCategoryFilter
+        ? (catMap[state.selectedCategoryFilter] || 1)
+        : (totalDespesas || 1);
+
+      return `
+        <div class="grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Saídas &amp; Aportes no Mês</span><span>💸</span></div>
+            <div class="kpi-value text-rose">${formatBRL(totalDespesas)}</div>
+            <div class="kpi-foot">${totalAportes > 0 ? `Inclui ${formatBRL(totalAportes)} em aportes` : `Faturas + Débitos de ${formatYMShort(ym)}`}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Faturas de Cartão</span><span>💳</span></div>
+            <div class="kpi-value text-indigo">${formatBRL(totalCartoes)}</div>
+            <div class="kpi-foot">Considerando datas de fechamento</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Débito / Pix / Aportes</span><span>🏦</span></div>
+            <div class="kpi-value text-amber">${formatBRL(totalDebitoPix)}</div>
+            <div class="kpi-foot">Saídas à vista &amp; transferências</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Saldo em Conta</span><span>📈</span></div>
+            <div class="kpi-value ${saldo >= 0 ? 'text-emerald' : 'text-rose'}">${formatBRL(saldo)}</div>
+            <div class="kpi-foot">Entradas: ${formatBRL(receitas)}</div>
+          </div>
+        </div>
+
+        ${renderEmergencyThermoCard(reservaMetrics)}
+
+        <div class="grid-2">
+          <!-- Ranking por Categoria -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Gastos &amp; Aportes por Categoria</div>
+                <div class="card-sub">Clique em uma categoria para filtrar as subcategorias ao lado</div>
+              </div>
+              ${state.selectedCategoryFilter ? `<button class="btn btn-secondary btn-sm" onclick="toggleCatFilter(null)">Limpar filtro</button>` : ''}
+            </div>
+            <div class="rank-list">
+              ${catRanking.length ? catRanking.map(([cat, val]) => {
+                const pct = totalDespesas > 0 ? ((val / totalDespesas) * 100).toFixed(1) : '0.0';
+                const isSel = state.selectedCategoryFilter === cat;
+                return `
+                  <div class="rank-item ${isSel ? 'selected' : ''}" onclick="toggleCatFilter('${cat.replace(/'/g, "\\'")}')">
+                    <div class="rank-top">
+                      <span class="rank-name">${cat} <span class="badge">${pct}%</span></span>
+                      <span class="rank-val">${formatBRL(val)}</span>
+                    </div>
+                    <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+                  </div>
+                `;
+              }).join('') : '<p class="card-sub">Nenhuma saída registrada nesta competência.</p>'}
+            </div>
+          </div>
+
+          <!-- Ranking por Subcategoria -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Gastos &amp; Aportes por Subcategoria</div>
+                <div class="card-sub">${state.selectedCategoryFilter ? `Filtrado por: ${state.selectedCategoryFilter}` : 'Detalhamento completo das subcategorias no mês'}</div>
+              </div>
+              <span class="badge badge-purple">${subRanking.length} subcategorias</span>
+            </div>
+            <div class="rank-list">
+              ${subRanking.length ? subRanking.map(item => {
+                const pct = subBaseTotal > 0 ? ((item.total / subBaseTotal) * 100).toFixed(1) : '0.0';
+                return `
+                  <div class="rank-item" style="cursor:default;">
+                    <div class="rank-top">
+                      <span class="rank-name">
+                        ${item.subcategoria}
+                        <span class="badge">${item.categoria}</span>
+                        <span class="badge badge-emerald">${pct}%</span>
+                      </span>
+                      <span class="rank-val">${formatBRL(item.total)}</span>
+                    </div>
+                    <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+                  </div>
+                `;
+              }).join('') : '<p class="card-sub">Nenhuma subcategoria encontrada neste filtro.</p>'}
+            </div>
+          </div>
+        </div>
+
+        ${renderCaixinhasSection(true)}
+      `;
+    }
+
+    function toggleCatFilter(cat) {
+      state.selectedCategoryFilter = state.selectedCategoryFilter === cat ? null : cat;
+      renderApp();
+    }
+
+    // 2. Cartões & Faturas
+    function renderCards() {
+      const ym = getCurrentViewYM();
+      if (!state.cards.find(c => c.id === state.selectedCardId) && state.cards.length) {
+        state.selectedCardId = state.cards[0].id;
+      }
+
+      const cardTotals = {};
+      state.cards.forEach(c => { cardTotals[c.id] = 0; });
+
+      state.transactions.forEach(t => {
+        if (t.tipo !== 'despesa') return;
+        if (getCompetenciaYM(t) !== ym) return;
+        const card = findCardByPayment(t.cartao || t.pagamento);
+        if (card) cardTotals[card.id] = (cardTotals[card.id] || 0) + Number(t.valor || 0);
+      });
+
+      const activeCard = state.cards.find(c => c.id === state.selectedCardId) || state.cards[0];
+      const activeTxs = activeCard ? state.transactions.filter(t => {
+        if (t.tipo !== 'despesa') return false;
+        if (getCompetenciaYM(t) !== ym) return false;
+        const c = findCardByPayment(t.cartao || t.pagamento);
+        return c && c.id === activeCard.id;
+      }).sort((a, b) => b.data.localeCompare(a.data)) : [];
+
+      const avista = activeTxs.filter(t => (Number(t.total_parcelas) || 1) <= 1);
+      const parcelados = activeTxs.filter(t => (Number(t.total_parcelas) || 1) > 1);
+      const sumAvista = avista.reduce((s, t) => s + Number(t.valor || 0), 0);
+      const sumParc = parcelados.reduce((s, t) => s + Number(t.valor || 0), 0);
+
+      return `
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Meus Cartões de Crédito</div>
+              <div class="card-sub">Clique no lápis para ajustar fechamento/vencimento e recalcular as faturas automaticamente</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-secondary btn-sm" onclick="openOfxModal(activeCardName())">📥 Importar Fatura OFX</button>
+              <button class="btn btn-primary btn-sm" onclick="openCardModal()">＋ Novo Cartão</button>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:0;">
+            ${state.cards.map(c => `
+              <div class="cc-tile ${activeCard && c.id === activeCard.id ? 'active' : ''}" onclick="selectCard('${c.id}')">
+                <div class="cc-tile-top">
+                  <span style="font-weight:700;"><span class="cc-dot" style="background:${c.cor || '#8b5cf6'};"></span>${c.nome}</span>
+                  <div style="display:flex;gap:4px;" onclick="event.stopPropagation()">
+                    <button class="icon-btn" title="Editar datas de fechamento/vencimento" onclick="openCardModal('${c.id}')">✏️</button>
+                    <button class="icon-btn" title="Excluir cartão" onclick="deleteCard('${c.id}')">🗑️</button>
+                  </div>
+                </div>
+                <div class="card-sub">Fatura de ${MONTH_NAMES[state.viewMonth - 1]}</div>
+                <div style="font-size:21px;font-weight:700;margin:4px 0 8px;">${formatBRL(cardTotals[c.id] || 0)}</div>
+                <div class="card-sub">Fecha dia <strong>${c.fechamento}</strong> • Vence dia <strong>${c.vencimento}</strong></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        ${activeCard ? `
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Detalhamento • Cartão ${activeCard.nome}</div>
+                <div class="card-sub">Fatura ${MONTH_NAMES[state.viewMonth - 1]}/${state.viewYear} • ${activeTxs.length} lançamento(s) • Ciclo: compras a partir do dia ${activeCard.fechamento} do mês anterior</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="text-align:right;">
+                  <div class="card-sub">Total da Fatura</div>
+                  <div style="font-size:18px;font-weight:700;">${formatBRL(sumAvista + sumParc)}</div>
+                </div>
+                <button class="btn btn-emerald btn-sm" onclick="markCardInvoicePaid('${activeCard.id}')">✓ Marcar como Paga</button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:0;">
+              <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+                  <span class="card-sub" style="font-weight:700;">COMPRAS À VISTA / RECORRENTES (${avista.length})</span>
+                  <span class="text-emerald" style="font-weight:700;">${formatBRL(sumAvista)}</span>
+                </div>
+                <div class="tx-list">
+                  ${avista.length ? avista.map(t => renderTxItem(t)).join('') : '<p class="card-sub">Nenhuma compra à vista nesta fatura.</p>'}
+                </div>
+              </div>
+
+              <div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+                  <span class="card-sub" style="font-weight:700;">PARCELAMENTOS NO MÊS (${parcelados.length})</span>
+                  <span class="text-indigo" style="font-weight:700;">${formatBRL(sumParc)}</span>
+                </div>
+                <div class="tx-list">
+                  ${parcelados.length ? parcelados.map(t => renderTxItem(t)).join('') : '<p class="card-sub">Nenhum parcelamento nesta fatura.</p>'}
+                </div>
+              </div>
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function activeCardName() {
+      const c = state.cards.find(x => x.id === state.selectedCardId);
+      return c ? c.nome : 'Nubank';
+    }
+
+    function selectCard(id) {
+      state.selectedCardId = id;
+      renderApp();
+    }
+
+    function markCardInvoicePaid(cardId) {
+      const ym = getCurrentViewYM();
+      const card = state.cards.find(c => c.id === cardId);
+      if (!card) return;
+      let changed = 0;
+      state.transactions.forEach(t => {
+        if (t.tipo === 'despesa' && getCompetenciaYM(t) === ym) {
+          const c = findCardByPayment(t.cartao || t.pagamento);
+          if (c && c.id === cardId && t.status !== 'pago') {
+            t.status = 'pago';
+            changed++;
+          }
+        }
+      });
+      saveLocalState();
+      pushAllToSupabase(false);
+      renderApp();
+      showToast(`${changed} lançamento(s) da fatura ${card.nome} marcados como pagos.`);
+    }
+
+    // 3. Extrato
+    function renderExtract() {
+      const ym = getCurrentViewYM();
+      const list = state.transactions
+        .filter(t => getCompetenciaYM(t) === ym)
+        .sort((a, b) => b.data.localeCompare(a.data));
+
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Lançamentos da Competência (${MONTH_NAMES[state.viewMonth - 1]} ${state.viewYear})</div>
+              <div class="card-sub">${list.length} registro(s) contabilizados neste mês (incluindo faturas fechadas e aportes realizados)</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openTxModal()">＋ Novo Lançamento</button>
+          </div>
+          <div class="tx-list">
+            ${list.length ? list.map(t => renderTxItem(t, true)).join('') : '<p class="card-sub">Nenhum lançamento nesta competência. Use as setas no topo para navegar entre meses ou importe um OFX.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTxItem(t, showPayment = false) {
+      const initials = (t.categoria || 'DP').slice(0, 2).toUpperCase();
+      const parcBadge = (Number(t.total_parcelas) || 1) > 1
+        ? `<span class="badge badge-purple">${t.parcela_atual}/${t.total_parcelas}</span>` : '';
+      const compYM = getCompetenciaYM(t);
+      const isCard = !!findCardByPayment(t.cartao || t.pagamento);
+      const sign = t.tipo === 'receita' ? '+' : '-';
+      const valClass = t.tipo === 'receita' ? 'text-emerald' : 'text-rose';
+
+      return `
+        <div class="tx-row">
+          <div class="tx-left">
+            <div class="tx-avatar">${initials}</div>
+            <div>
+              <div class="tx-desc">
+                <span>${t.descricao}</span>
+                ${parcBadge}
+              </div>
+              <div class="tx-meta">
+                ${t.categoria} › ${t.subcategoria || 'Geral'} • ${formatDateBR(t.data)}
+                ${showPayment ? ` • <strong>${t.pagamento}</strong>` : ''}
+                ${isCard ? ` • Fatura ${formatYMShort(compYM)}` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="tx-right">
+            <div style="text-align:right;">
+              <div class="${valClass}" style="font-weight:700;">${sign} ${formatBRL(t.valor)}</div>
+              <span class="badge ${t.status === 'pago' ? 'badge-emerald' : 'badge-amber'}">${t.status === 'pago' ? 'Pago' : 'Pendente'}</span>
+            </div>
+            <button class="icon-btn" title="Editar / Parcelar / Tornar recorrente" onclick="openTxModal('${t.id}')">✏️</button>
+            <button class="icon-btn" title="Excluir" onclick="deleteTx('${t.id}')">🗑️</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // 4. Previsão Futura
+    function renderForecast() {
+      const months = [];
+      for (let i = 0; i < 6; i++) {
+        let m = state.viewMonth + i;
+        let y = state.viewYear;
+        while (m > 12) { m -= 12; y += 1; }
+        const ym = `${y}-${String(m).padStart(2, '0')}`;
+        const txs = state.transactions.filter(t => getCompetenciaYM(t) === ym && t.tipo === 'despesa');
+        const total = txs.reduce((s, t) => s + Number(t.valor || 0), 0);
+        const parcelas = txs.filter(t => (Number(t.total_parcelas) || 1) > 1).reduce((s, t) => s + Number(t.valor || 0), 0);
+        months.push({ ym, label: `${MONTH_NAMES[m - 1]} ${y}`, total, parcelas, count: txs.length });
+      }
+
+      return `
+        <div class="grid-3">
+          ${months.map(m => `
+            <div class="card">
+              <div class="card-header" style="margin-bottom:8px;">
+                <span class="card-title">${m.label}</span>
+                <span class="badge">${m.count} itens</span>
+              </div>
+              <div class="kpi-value text-rose" style="margin-bottom:8px;">${formatBRL(m.total)}</div>
+              <div class="card-sub">Parcelamentos comprometidos: <strong>${formatBRL(m.parcelas)}</strong></div>
+              <div class="card-sub">À vista / Recorrentes: <strong>${formatBRL(m.total - m.parcelas)}</strong></div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // 5. Categorias (blindado contra formatos antigos no localStorage)
+    function renderCategories() {
+      const cats = normalizeCategories(state.categories);
+      state.categories = cats;
+      return `
+        <div class="grid-2">
+          ${Object.entries(cats).map(([cat, subs]) => {
+            const safeSubs = Array.isArray(subs) ? subs : ['Geral'];
+            return `
+              <div class="card">
+                <div class="card-header">
+                  <span class="card-title">${cat}</span>
+                  <button class="btn btn-secondary btn-sm" onclick="addSubcategoryPrompt('${cat.replace(/'/g, "\\'")}')">＋ Subcategoria</button>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  ${safeSubs.map(s => `<span class="badge">${s}</span>`).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function addSubcategoryPrompt(cat) {
+      const name = prompt(`Nova subcategoria em "${cat}":`);
+      if (name && name.trim()) {
+        state.categories = normalizeCategories(state.categories);
+        if (!Array.isArray(state.categories[cat])) state.categories[cat] = ['Geral'];
+        if (!state.categories[cat].includes(name.trim())) {
+          state.categories[cat].push(name.trim());
+          saveLocalState();
+          renderApp();
+          showToast('Subcategoria adicionada!');
+        }
+      }
+    }
+
+    // 6. Aba Dedicada: Reserva de Emergência & Caixinhas
+    function renderReservaTab() {
+      const ym = getCurrentViewYM();
+      const totalDespesasReaisMes = state.transactions
+        .filter(t => getCompetenciaYM(t) === ym && t.tipo === 'despesa' && t.categoria !== 'Investimentos & Reservas')
+        .reduce((s, t) => s + Number(t.valor || 0), 0);
+
+      const reservaMetrics = computeReservaMetrics(ym, totalDespesasReaisMes);
+      const custoBase = Number(state.reserva?.custoBase ?? 3200);
+      const modoCalculo = state.reserva?.modoCalculo || 'manual';
+      const saldoAnterior = Number(state.reserva?.saldoAnterior ?? 0);
+
+      return `
+        ${renderEmergencyThermoCard(reservaMetrics)}
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🛡️ Parâmetros da Reserva de Emergência</div>
+              <div class="card-sub">Defina seu custo de vida base e o saldo inicial guardado antes de usar o app</div>
+            </div>
+          </div>
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label>Custo de Vida Base Mensal (R$)</label>
+              <input type="number" step="0.01" id="cfgReservaCustoBase" value="${custoBase}" />
+            </div>
+            <div class="form-group">
+              <label>Modo de Cálculo do Custo</label>
+              <select id="cfgReservaModo">
+                <option value="manual" ${modoCalculo === 'manual' ? 'selected' : ''}>Manual (Usar valor base acima)</option>
+                <option value="automatico" ${modoCalculo === 'automatico' ? 'selected' : ''}>Automático (Gasto real da competência)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Saldo Inicial Guardado Antes do App (R$)</label>
+              <input type="number" step="0.01" id="cfgReservaSaldoAnterior" value="${saldoAnterior}" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+            <button class="btn btn-emerald" onclick="saveReservaSettings()">Salvar Parâmetros da Reserva</button>
+          </div>
+        </div>
+
+        ${state.caixinhas.length ? renderCaixinhasSection(false) : `
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">🎯 Caixinhas &amp; Objetivos Planejados</div>
+                <div class="card-sub">Crie caixinhas para viagens, compras grandes, reformas ou metas específicas. Cada aporte é debitado do seu saldo em conta.</div>
+              </div>
+              <button class="btn btn-primary" onclick="openCaixinhaModal()">＋ Criar Primeira Caixinha</button>
+            </div>
+            <p class="card-sub">Nenhuma caixinha criada ainda. Clique em <strong>+ Criar Primeira Caixinha</strong> para começar.</p>
+          </div>
+        `}
+      `;
+    }
+
+    function saveReservaSettings() {
+      const custoBase = parseFloat(document.getElementById('cfgReservaCustoBase').value) || 0;
+      const modoCalculo = document.getElementById('cfgReservaModo').value;
+      const saldoAnterior = parseFloat(document.getElementById('cfgReservaSaldoAnterior').value) || 0;
+      state.reserva = { custoBase, modoCalculo, saldoAnterior };
+      saveLocalState();
+      renderApp();
+      showToast('Parâmetros da Reserva de Emergência salvos!');
+    }
+
+    // Movimentar Reserva de Emergência (com débito/crédito no saldo em conta)
+    function openReservaMoveModal() {
+      const ym = getCurrentViewYM();
+      const metrics = computeReservaMetrics(ym, 0);
+      document.getElementById('reservaMoveForm').reset();
+      document.getElementById('resMoveData').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('reservaMoveTitle').textContent = `🛡️ Reserva • Atual: ${formatBRL(metrics.reservaTotal)}`;
+      document.getElementById('reservaMoveModal').classList.add('open');
+    }
+
+    function saveReservaMove(e) {
+      e.preventDefault();
+      const tipoOperacao = document.getElementById('resMoveTipo').value;
+      const val = parseFloat(document.getElementById('resMoveValor').value) || 0;
+      const data = document.getElementById('resMoveData').value || new Date().toISOString().slice(0, 10);
+      const pagamento = document.getElementById('resMovePagamento').value || 'Pix';
+
+      if (val <= 0) return;
+
+      const isAporte = tipoOperacao === 'aporte';
+      state.transactions.push({
+        id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        tipo: isAporte ? 'despesa' : 'receita',
+        data,
+        descricao: isAporte ? 'Aporte • Reserva de Emergência' : 'Resgate • Reserva de Emergência',
+        categoria: 'Investimentos & Reservas',
+        subcategoria: 'Reserva de Emergência',
+        pagamento,
+        cartao: null,
+        valor: val,
+        parcela_atual: 1,
+        total_parcelas: 1,
+        status: 'pago'
+      });
+
+      saveLocalState();
+      pushAllToSupabase(false);
+      closeModal('reservaMoveModal');
+      renderApp();
+      showToast(isAporte
+        ? `Aporte de ${formatBRL(val)} na Reserva debitado de ${pagamento}!`
+        : `Resgate de ${formatBRL(val)} da Reserva creditado em ${pagamento}!`
+      );
+    }
+
+    // Caixinhas CRUD & Aportes (com débito/crédito no saldo em conta)
+    function openCaixinhaModal(cxId = null) {
+      document.getElementById('caixinhaForm').reset();
+      document.getElementById('cxId').value = cxId || '';
+
+      if (cxId) {
+        const cx = state.caixinhas.find(c => c.id === cxId);
+        if (cx) {
+          document.getElementById('caixinhaModalTitle').textContent = `Editar Caixinha • ${cx.nome}`;
+          document.getElementById('cxNome').value = cx.nome;
+          document.getElementById('cxIcone').value = cx.icone || '🎯';
+          document.getElementById('cxCor').value = cx.cor || '#10b981';
+          document.getElementById('cxMeta').value = cx.meta || 0;
+          document.getElementById('cxAtual').value = cx.atual || 0;
+          document.getElementById('cxPrazo').value = cx.prazo || '';
+        }
+      } else {
+        document.getElementById('caixinhaModalTitle').textContent = 'Nova Caixinha / Objetivo';
+        document.getElementById('cxIcone').value = '✈️';
+        document.getElementById('cxCor').value = '#10b981';
+        document.getElementById('cxAtual').value = 0;
+      }
+      document.getElementById('caixinhaModal').classList.add('open');
+    }
+
+    function saveCaixinhaForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('cxId').value;
+      const nome = document.getElementById('cxNome').value.trim();
+      const icone = document.getElementById('cxIcone').value;
+      const cor = document.getElementById('cxCor').value;
+      const meta = parseFloat(document.getElementById('cxMeta').value) || 0;
+      const atual = parseFloat(document.getElementById('cxAtual').value) || 0;
+      const prazo = document.getElementById('cxPrazo').value || '';
+
+      if (id) {
+        const idx = state.caixinhas.findIndex(c => c.id === id);
+        if (idx >= 0) {
+          state.caixinhas[idx] = { ...state.caixinhas[idx], nome, icone, cor, meta, atual, prazo };
+        }
+      } else {
+        state.caixinhas.push({
+          id: 'cx_' + Date.now(),
+          nome,
+          icone,
+          cor,
+          meta,
+          atual,
+          prazo
+        });
+      }
+
+      saveLocalState();
+      closeModal('caixinhaModal');
+      renderApp();
+      showToast('Caixinha salva com sucesso!');
+    }
+
+    function openCxMoveModal(cxId) {
+      const cx = state.caixinhas.find(c => c.id === cxId);
+      if (!cx) return;
+      document.getElementById('cxMoveForm').reset();
+      document.getElementById('cxMoveId').value = cxId;
+      document.getElementById('cxMoveData').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('cxMoveTitle').textContent = `${cx.icone || '🎯'} ${cx.nome} • Saldo: ${formatBRL(cx.atual)}`;
+      document.getElementById('cxMoveModal').classList.add('open');
+    }
+
+    function saveCaixinhaMove(e) {
+      e.preventDefault();
+      const id = document.getElementById('cxMoveId').value;
+      const tipoOperacao = document.getElementById('cxMoveTipo').value;
+      const val = parseFloat(document.getElementById('cxMoveValor').value) || 0;
+      const data = document.getElementById('cxMoveData').value || new Date().toISOString().slice(0, 10);
+      const pagamento = document.getElementById('cxMovePagamento').value || 'Pix';
+
+      const idx = state.caixinhas.findIndex(c => c.id === id);
+      if (idx >= 0 && val > 0) {
+        const cx = state.caixinhas[idx];
+        const current = Number(cx.atual) || 0;
+        const isAporte = tipoOperacao === 'aporte';
+
+        state.caixinhas[idx].atual = isAporte ? (current + val) : Math.max(0, current - val);
+
+        state.transactions.push({
+          id: `cxmov_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          tipo: isAporte ? 'despesa' : 'receita',
+          data,
+          descricao: isAporte ? `Aporte Caixinha: ${cx.nome}` : `Resgate Caixinha: ${cx.nome}`,
+          categoria: 'Investimentos & Reservas',
+          subcategoria: 'Caixinhas / Objetivos',
+          pagamento,
+          cartao: null,
+          valor: val,
+          parcela_atual: 1,
+          total_parcelas: 1,
+          status: 'pago'
+        });
+
+        saveLocalState();
+        pushAllToSupabase(false);
+        closeModal('cxMoveModal');
+        renderApp();
+        showToast(isAporte
+          ? `Aporte de ${formatBRL(val)} debitado de ${pagamento}!`
+          : `Resgate de ${formatBRL(val)} creditado em ${pagamento}!`
+        );
+      }
+    }
+
+    function deleteCaixinha(cxId) {
+      if (!confirm('Deseja excluir esta caixinha?')) return;
+      state.caixinhas = state.caixinhas.filter(c => c.id !== cxId);
+      saveLocalState();
+      renderApp();
+      showToast('Caixinha excluída.');
+    }
+
+    // 7. Ajustes & Nuvem
+    function renderSettings() {
+      const isConnected = !!(cloudConfig.url && cloudConfig.key);
+
+      return `
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">☁️ Sincronização Supabase (Nuvem)</div>
+              <div class="card-sub">Compatível com Publishable Key (sb_publishable_...) ou Legacy Anon Key</div>
+            </div>
+            <span class="badge ${isConnected ? 'badge-emerald' : 'badge-amber'}">${isConnected ? 'Nuvem Configurada' : 'Modo Local'}</span>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Supabase Project URL (sem barra no final)</label>
+              <input type="text" id="cfgSupabaseUrl" value="${cloudConfig.url}" placeholder="https://seu-projeto.supabase.co" />
+            </div>
+            <div class="form-group">
+              <label>Publishable Key ou Legacy Anon Key</label>
+              <input type="password" id="cfgSupabaseKey" value="${cloudConfig.key}" placeholder="sb_publishable_..." />
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;">
+            <button class="btn btn-secondary" onclick="saveCloudSettings(true)">⬇️ Baixar Dados da Nuvem</button>
+            <button class="btn btn-primary" onclick="saveCloudSettings(false)">☁️ Conectar &amp; Sincronizar</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">💾 Backup JSON &amp; Limpeza</div>
+              <div class="card-sub">Exporte uma cópia de segurança (lançamentos, cartões, reserva e caixinhas) ou restaure seus dados</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-emerald" onclick="exportBackupJson()">⬇️ Exportar Backup JSON</button>
+            <label for="jsonRestoreInput" class="btn btn-secondary" style="cursor:pointer;">⬆️ Importar Backup JSON</label>
+            <input type="file" id="jsonRestoreInput" class="sr-file-input" accept=".json" onchange="importBackupJson(event)" />
+          </div>
+        </div>
+      `;
+    }
+
+    async function saveCloudSettings(pullMode) {
+      cloudConfig.url = document.getElementById('cfgSupabaseUrl').value.trim();
+      cloudConfig.key = document.getElementById('cfgSupabaseKey').value.trim();
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudConfig));
+      initSupabaseClient(false);
+      if (pullMode) {
+        await pullFromSupabase();
+      } else {
+        await pushAllToSupabase(true);
+      }
+      renderApp();
+    }
+
+    async function pullFromSupabase() {
+      if (!supabaseClient) return showToast('Configure a URL e a Key do Supabase.');
+      try {
+        const { data, error } = await supabaseClient.from('lancamentos').select('*');
+        if (error) throw error;
+        if (Array.isArray(data)) {
+          state.transactions = data;
+          saveLocalState();
+          renderApp();
+          showToast(`${data.length} lançamento(s) carregados da nuvem!`);
+        }
+      } catch (err) {
+        console.error('Erro ao baixar do Supabase:', err);
+        showToast('Erro ao baixar do Supabase: ' + (err.message || err));
+      }
+    }
+
+    async function pushAllToSupabase(notify = true) {
+      if (!supabaseClient) return;
+      try {
+        if (state.transactions.length > 0) {
+          const rows = state.transactions.map(t => ({
+            id: String(t.id),
+            data: t.data,
+            tipo: t.tipo || 'despesa',
+            categoria: t.categoria || 'Outras Saídas',
+            subcategoria: t.subcategoria || 'Geral',
+            pagamento: t.pagamento || 'Nubank',
+            descricao: t.descricao || '',
+            valor: Number(t.valor || 0),
+            fitid: t.fitid || null,
+            status: t.status || 'pendente',
+            parcela_atual: Number(t.parcela_atual || 1),
+            total_parcelas: Number(t.total_parcelas || 1),
+            cartao: t.cartao || null,
+            grupo_id: t.grupo_id || null
+          }));
+          const { error } = await supabaseClient.from('lancamentos').upsert(rows, { onConflict: 'id' });
+          if (error) throw error;
+        }
+        if (notify) showToast('Dados sincronizados com o Supabase!');
+      } catch (err) {
+        console.error('Erro ao enviar ao Supabase:', err);
+        if (notify) showToast('Falha na sincronização: ' + (err.message || err));
+      }
+    }
+
+    async function deleteFromSupabase(id) {
+      if (!supabaseClient) return;
+      try {
+        await supabaseClient.from('lancamentos').delete().eq('id', String(id));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `financas-kalebe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackupJson(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.transactions)) state.transactions = parsed.transactions;
+          if (Array.isArray(parsed.cards)) state.cards = parsed.cards;
+          state.categories = normalizeCategories(parsed.categories);
+          if (parsed.reserva) state.reserva = parsed.reserva;
+          if (Array.isArray(parsed.caixinhas)) state.caixinhas = parsed.caixinhas;
+          saveLocalState();
+          pushAllToSupabase(true);
+          renderApp();
+          showToast('Backup JSON restaurado com sucesso!');
+        } catch (err) {
+          showToast('Arquivo JSON inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Modal Helpers
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function populatePaymentSelect(selectId, selectedVal) {
+      const sel = document.getElementById(selectId);
+      const cardOpts = state.cards.map(c => `<option value="${c.nome}">${c.nome} (Cartão)</option>`).join('');
+      const otherOpts = ['Débito', 'Pix', 'Dinheiro', 'Boleto / Conta'].map(o => `<option value="${o}">${o}</option>`).join('');
+      sel.innerHTML = cardOpts + otherOpts;
+      if (selectedVal) sel.value = selectedVal;
+    }
+
+    function populateCategorySelect(selectId, selectedCat) {
+      const sel = document.getElementById(selectId);
+      state.categories = normalizeCategories(state.categories);
+      sel.innerHTML = Object.keys(state.categories).map(c => `<option value="${c}">${c}</option>`).join('');
+      if (selectedCat && state.categories[selectedCat]) sel.value = selectedCat;
+    }
+
+    function updateSubcategorySelect(selectedSub) {
+      const cat = document.getElementById('txCategoria').value;
+      state.categories = normalizeCategories(state.categories);
+      const subs = Array.isArray(state.categories[cat]) ? state.categories[cat] : ['Geral'];
+      const sel = document.getElementById('txSubcategoria');
+      sel.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
+      if (selectedSub && subs.includes(selectedSub)) sel.value = selectedSub;
+    }
+
+    // Transaction Modal
+    function openTxModal(txId = null, isHouseBill = false) {
+      const form = document.getElementById('txForm');
+      form.reset();
+      document.getElementById('txId').value = txId || '';
+      populateCategorySelect('txCategoria', isHouseBill ? 'Casa' : 'Alimentação');
+      populatePaymentSelect('txPagamento', isHouseBill ? 'Pix' : 'Nubank');
+
+      if (txId) {
+        const tx = state.transactions.find(t => String(t.id) === String(txId));
+        if (tx) {
+          document.getElementById('txModalTitle').textContent = 'Editar Lançamento';
+          document.getElementById('txTipo').value = tx.tipo || 'despesa';
+          document.getElementById('txData').value = tx.data;
+          document.getElementById('txDescricao').value = tx.descricao;
+          document.getElementById('txCategoria').value = tx.categoria;
+          updateSubcategorySelect(tx.subcategoria);
+          document.getElementById('txPagamento').value = tx.pagamento;
+          document.getElementById('txValor').value = tx.valor;
+          document.getElementById('txParcelaAtual').value = tx.parcela_atual || 1;
+          document.getElementById('txTotalParcelas').value = tx.total_parcelas || 1;
+          document.getElementById('txStatus').value = tx.status || 'pendente';
+        }
+      } else {
+        document.getElementById('txModalTitle').textContent = isHouseBill ? 'Nova Conta da Casa' : 'Novo Lançamento';
+        document.getElementById('txData').value = new Date().toISOString().slice(0, 10);
+        updateSubcategorySelect();
+      }
+      document.getElementById('txModal').classList.add('open');
+    }
+
+    function saveTxForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('txId').value;
+      const tipo = document.getElementById('txTipo').value;
+      const data = document.getElementById('txData').value;
+      const descricao = document.getElementById('txDescricao').value.trim();
+      const categoria = document.getElementById('txCategoria').value;
+      const subcategoria = document.getElementById('txSubcategoria').value;
+      const pagamento = document.getElementById('txPagamento').value;
+      const valor = parseFloat(document.getElementById('txValor').value) || 0;
+      const parcelaAtual = parseInt(document.getElementById('txParcelaAtual').value, 10) || 1;
+      const totalParcelas = parseInt(document.getElementById('txTotalParcelas').value, 10) || 1;
+      const status = document.getElementById('txStatus').value;
+      const isRecorrente = document.getElementById('txRecorrente').checked;
+      const card = findCardByPayment(pagamento);
+      const cartao = card ? card.nome : null;
+
+      if (id) {
+        const idx = state.transactions.findIndex(t => String(t.id) === String(id));
+        if (idx >= 0) {
+          state.transactions[idx] = {
+            ...state.transactions[idx],
+            tipo, data, descricao, categoria, subcategoria, pagamento, cartao,
+            valor, parcela_atual: parcelaAtual, total_parcelas: totalParcelas, status
+          };
+          const grupoId = state.transactions[idx].grupo_id || ('grp_' + Date.now());
+          state.transactions[idx].grupo_id = grupoId;
+
+          if (isRecorrente) {
+            for (let m = 1; m < 12; m++) {
+              state.transactions.push({
+                id: `rec_${Date.now()}_${m}_${Math.random().toString(36).slice(2, 6)}`,
+                tipo, data: addMonthsToDate(data, m), descricao, categoria, subcategoria,
+                pagamento, cartao, valor, parcela_atual: 1, total_parcelas: 1,
+                status: 'pendente', grupo_id: grupoId
+              });
+            }
+          } else if (totalParcelas > parcelaAtual) {
+            for (let p = parcelaAtual + 1; p <= totalParcelas; p++) {
+              const offset = p - parcelaAtual;
+              state.transactions.push({
+                id: `parc_${Date.now()}_${p}_${Math.random().toString(36).slice(2, 6)}`,
+                tipo, data: addMonthsToDate(data, offset), descricao, categoria, subcategoria,
+                pagamento, cartao, valor, parcela_atual: p, total_parcelas: totalParcelas,
+                status: 'pendente', grupo_id: grupoId
+              });
+            }
+          }
+        }
+      } else {
+        const grupoId = 'grp_' + Date.now();
+        if (isRecorrente) {
+          for (let m = 0; m < 12; m++) {
+            state.transactions.push({
+              id: `rec_${Date.now()}_${m}_${Math.random().toString(36).slice(2, 6)}`,
+              tipo, data: addMonthsToDate(data, m), descricao, categoria, subcategoria,
+              pagamento, cartao, valor, parcela_atual: 1, total_parcelas: 1,
+              status: m === 0 ? status : 'pendente', grupo_id: grupoId
+            });
+          }
+        } else if (totalParcelas > 1) {
+          for (let p = parcelaAtual; p <= totalParcelas; p++) {
+            const offset = p - parcelaAtual;
+            state.transactions.push({
+              id: `parc_${Date.now()}_${p}_${Math.random().toString(36).slice(2, 6)}`,
+              tipo, data: addMonthsToDate(data, offset), descricao, categoria, subcategoria,
+              pagamento, cartao, valor, parcela_atual: p, total_parcelas: totalParcelas,
+              status: offset === 0 ? status : 'pendente', grupo_id: grupoId
+            });
+          }
+        } else {
+          state.transactions.push({
+            id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            tipo, data, descricao, categoria, subcategoria,
+            pagamento, cartao, valor, parcela_atual: 1, total_parcelas: 1, status
+          });
+        }
+      }
+
+      saveLocalState();
+      pushAllToSupabase(false);
+      closeModal('txModal');
+      renderApp();
+      showToast('Lançamento salvo com sucesso!');
+    }
+
+    function deleteTx(id) {
+      if (!confirm('Deseja excluir este lançamento?')) return;
+      state.transactions = state.transactions.filter(t => String(t.id) !== String(id));
+      saveLocalState();
+      deleteFromSupabase(id);
+      renderApp();
+      showToast('Lançamento excluído.');
+    }
+
+    // Card Modal
+    function openCardModal(cardId = null) {
+      document.getElementById('cardId').value = cardId || '';
+      if (cardId) {
+        const c = state.cards.find(x => x.id === cardId);
+        if (c) {
+          document.getElementById('cardModalTitle').textContent = `Editar Cartão • ${c.nome}`;
+          document.getElementById('cardNome').value = c.nome;
+          document.getElementById('cardFechamento').value = c.fechamento;
+          document.getElementById('cardVencimento').value = c.vencimento;
+          document.getElementById('cardLimite').value = c.limite || 0;
+          document.getElementById('cardCor').value = c.cor || '#8b5cf6';
+        }
+      } else {
+        document.getElementById('cardModalTitle').textContent = 'Novo Cartão de Crédito';
+        document.getElementById('cardNome').value = '';
+        document.getElementById('cardFechamento').value = 8;
+        document.getElementById('cardVencimento').value = 15;
+        document.getElementById('cardLimite').value = 0;
+        document.getElementById('cardCor').value = '#8b5cf6';
+      }
+      updateCardRulePreview();
+      document.getElementById('cardFechamento').oninput = updateCardRulePreview;
+      document.getElementById('cardVencimento').oninput = updateCardRulePreview;
+      document.getElementById('cardModal').classList.add('open');
+    }
+
+    function updateCardRulePreview() {
+      const f = Number(document.getElementById('cardFechamento').value) || 8;
+      const v = Number(document.getElementById('cardVencimento').value) || 15;
+      const prevDay = f > 1 ? f - 1 : 30;
+      document.getElementById('cardRulePreview').innerHTML =
+        `<strong>Regra calculada:</strong> Compras a partir do dia <strong>${String(f).padStart(2, '0')}</strong> entram na fatura do mês seguinte (vencimento dia <strong>${String(v).padStart(2, '0')}</strong>). Compras até o dia <strong>${String(prevDay).padStart(2, '0')}</strong> entram na fatura atual.`;
+    }
+
+    function saveCardForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('cardId').value;
+      const nome = document.getElementById('cardNome').value.trim();
+      const fechamento = Number(document.getElementById('cardFechamento').value) || 8;
+      const vencimento = Number(document.getElementById('cardVencimento').value) || 15;
+      const limite = parseFloat(document.getElementById('cardLimite').value) || 0;
+      const cor = document.getElementById('cardCor').value;
+
+      if (id) {
+        const idx = state.cards.findIndex(c => c.id === id);
+        if (idx >= 0) {
+          const oldName = state.cards[idx].nome;
+          state.cards[idx] = { ...state.cards[idx], nome, fechamento, vencimento, limite, cor };
+          state.transactions.forEach(t => {
+            if (t.pagamento === oldName) t.pagamento = nome;
+            if (t.cartao === oldName) t.cartao = nome;
+          });
+        }
+      } else {
+        state.cards.push({ id: 'card_' + Date.now(), nome, fechamento, vencimento, limite, cor });
+      }
+
+      saveLocalState();
+      pushAllToSupabase(false);
+      closeModal('cardModal');
+      renderApp();
+      showToast('Datas do cartão atualizadas e faturas recalculadas!');
+    }
+
+    function deleteCard(id) {
+      if (!confirm('Remover este cartão?')) return;
+      state.cards = state.cards.filter(c => c.id !== id);
+      saveLocalState();
+      renderApp();
+    }
+
+    // OFX Importer
+    function openOfxModal(defaultCardName = null) {
+      parsedOfxRows = [];
+      document.getElementById('ofxFileInput').value = '';
+      document.getElementById('ofxPreviewContainer').style.display = 'none';
+      document.getElementById('btnConfirmOfx').disabled = true;
+      populatePaymentSelect('ofxTargetAccount', defaultCardName || activeCardName());
+      document.getElementById('ofxModal').classList.add('open');
+    }
+
+    function handleOfxFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = reader.result;
+        parseOfxText(text);
+      };
+      reader.readAsText(file, 'ISO-8859-1');
+    }
+
+    function autoCategorize(desc) {
+      const d = desc.toLowerCase();
+      if (d.includes('uber') || d.includes('99app')) return ['Transporte', 'Uber'];
+      if (d.includes('urbs') || d.includes('onibus')) return ['Transporte', 'Ônibus / URBS'];
+      if (d.includes('ifood') || d.includes('delivery')) return ['Alimentação', 'iFood / Delivery'];
+      if (d.includes('assai') || d.includes('festval') || d.includes('condor') || d.includes('mercado') || d.includes('gregolin')) return ['Alimentação', 'Mercado'];
+      if (d.includes('feira') || d.includes('florinda') || d.includes('banca')) return ['Alimentação', 'Feira'];
+      if (d.includes('hbo') || d.includes('netflix') || d.includes('spotify') || d.includes('crunchyroll') || d.includes('prime')) return ['Assinaturas (Lazer & Serviços)', 'Streaming'];
+      if (d.includes('nucel') || d.includes('vivo') || d.includes('claro') || d.includes('tim')) return ['Casa', 'Telefone'];
+      if (d.includes('liso laser') || d.includes('farmacia') || d.includes('panvel') || d.includes('raia')) return ['Saúde & Bem-estar', 'Estética / Cuidados'];
+      if (d.includes('petz') || d.includes('cobasi') || d.includes('santodog') || d.includes('castracao')) return ['Pets', 'Ração / Petiscos'];
+      if (d.includes('zara') || d.includes('hering') || d.includes('renner')) return ['Lazer & Pessoal', 'Roupas'];
+      return ['Outras Saídas', 'Diversos'];
+    }
+
+    function parseOfxText(raw) {
+      const blocks = raw.split(/<STMTTRN>/i).slice(1);
+      if (!blocks.length) {
+        showToast('Nenhuma transação (<STMTTRN>) encontrada neste arquivo OFX.');
+        return;
+      }
+
+      const existingFitids = new Set(state.transactions.map(t => t.fitid).filter(Boolean));
+      const items = [];
+
+      blocks.forEach((blk, idx) => {
+        const getTag = (tag) => {
+          const m = blk.match(new RegExp(`<${tag}>([^<\\r\\n]+)`, 'i'));
+          return m ? m[1].trim() : '';
+        };
+        const dtRaw = getTag('DTPOSTED').replace(/\D/g, '');
+        const amtRaw = parseFloat(getTag('TRNAMT').replace(',', '.')) || 0;
+        let memo = getTag('MEMO') || getTag('NAME') || 'Lançamento OFX';
+        const fitid = getTag('FITID') || `ofx_${dtRaw}_${idx}_${Math.abs(amtRaw)}`;
+
+        if (!dtRaw || dtRaw.length < 8) return;
+        const isoDate = `${dtRaw.slice(0, 4)}-${dtRaw.slice(4, 6)}-${dtRaw.slice(6, 8)}`;
+
+        let parcelaAtual = 1;
+        let totalParcelas = 1;
+        const parcMatch = memo.match(/(?:-\s*)?(?:parcela\s*)?(\d{1,2})\s*\/\s*(\d{1,2})/i);
+        if (parcMatch) {
+          const p1 = parseInt(parcMatch[1], 10);
+          const p2 = parseInt(parcMatch[2], 10);
+          if (p2 > 1 && p1 >= 1 && p1 <= p2) {
+            parcelaAtual = p1;
+            totalParcelas = p2;
+            memo = memo.replace(parcMatch[0], '').trim();
+          }
+        }
+
+        const isDup = existingFitids.has(fitid);
+        const [cat, sub] = autoCategorize(memo);
+
+        items.push({
+          selected: !isDup,
+          isDup,
+          fitid,
+          data: isoDate,
+          descricao: memo,
+          categoria: cat,
+          subcategoria: sub,
+          parcelaAtual,
+          totalParcelas,
+          recorrente: false,
+          rawAmt: amtRaw,
+          valor: Math.abs(amtRaw),
+          tipo: amtRaw > 0 ? 'receita' : 'despesa'
+        });
+      });
+
+      const allPositive = items.every(i => i.rawAmt > 0);
+      if (allPositive) {
+        items.forEach(i => { i.tipo = 'despesa'; });
+      }
+
+      parsedOfxRows = items;
+      renderOfxTable();
+      document.getElementById('ofxPreviewContainer').style.display = 'block';
+      document.getElementById('btnConfirmOfx').disabled = false;
+    }
+
+    function toggleOfxSign() {
+      const inv = document.getElementById('ofxInvertSign').checked;
+      parsedOfxRows.forEach(r => {
+        const eff = inv ? -r.rawAmt : r.rawAmt;
+        r.tipo = eff > 0 ? 'receita' : 'despesa';
+      });
+      renderOfxTable();
+    }
+
+    function recomputeOfxCompetencias() {
+      renderOfxTable();
+    }
+
+    function selectAllOfx(checked) {
+      parsedOfxRows.forEach(r => { r.selected = checked; });
+      renderOfxTable();
+    }
+
+    function renderOfxTable() {
+      const targetAcc = document.getElementById('ofxTargetAccount').value;
+      const tbody = document.getElementById('ofxTableBody');
+      const selectedCount = parsedOfxRows.filter(r => r.selected).length;
+      document.getElementById('ofxSummaryBadge').textContent = `${selectedCount} de ${parsedOfxRows.length} selecionado(s)`;
+      state.categories = normalizeCategories(state.categories);
+
+      tbody.innerHTML = parsedOfxRows.map((r, i) => {
+        const compYM = getCompetenciaYM({ data: r.data, tipo: r.tipo, pagamento: targetAcc });
+        const catOpts = Object.keys(state.categories).map(c =>
+          `<option value="${c}" ${c === r.categoria ? 'selected' : ''}>${c}</option>`
+        ).join('');
+        const subOpts = (Array.isArray(state.categories[r.categoria]) ? state.categories[r.categoria] : ['Geral']).map(s =>
+          `<option value="${s}" ${s === r.subcategoria ? 'selected' : ''}>${s}</option>`
+        ).join('');
+
+        return `
+          <tr style="opacity:${r.selected ? '1' : '0.45'};">
+            <td><input type="checkbox" ${r.selected ? 'checked' : ''} onchange="parsedOfxRows[${i}].selected=this.checked;renderOfxTable()" /></td>
+            <td style="white-space:nowrap;">${formatDateBR(r.data)}</td>
+            <td><span class="badge badge-purple">${formatYMShort(compYM)}</span></td>
+            <td>
+              <input type="text" value="${r.descricao.replace(/"/g, '&quot;')}" onchange="parsedOfxRows[${i}].descricao=this.value" style="min-width:160px;padding:5px 8px;" />
+              ${r.isDup ? '<span class="badge badge-amber" style="margin-top:3px;">Já importado</span>' : ''}
+            </td>
+            <td>
+              <div style="display:flex;gap:4px;">
+                <select onchange="updateOfxRowCat(${i}, this.value)" style="padding:4px 6px;font-size:12px;">${catOpts}</select>
+                <select onchange="parsedOfxRows[${i}].subcategoria=this.value" style="padding:4px 6px;font-size:12px;">${subOpts}</select>
+              </div>
+            </td>
+            <td>
+              <div class="parcel-inputs">
+                <input type="number" min="1" max="60" value="${r.parcelaAtual}" ${r.recorrente ? 'disabled' : ''} onchange="parsedOfxRows[${i}].parcelaAtual=Math.max(1,parseInt(this.value)||1)" title="Parcela atual" />
+                <span>/</span>
+                <input type="number" min="1" max="60" value="${r.totalParcelas}" ${r.recorrente ? 'disabled' : ''} onchange="parsedOfxRows[${i}].totalParcelas=Math.max(1,parseInt(this.value)||1)" title="Total de parcelas" />
+              </div>
+            </td>
+            <td style="text-align:center;">
+              <input type="checkbox" ${r.recorrente ? 'checked' : ''} onchange="parsedOfxRows[${i}].recorrente=this.checked;renderOfxTable()" title="Repetir pelos próximos 12 meses" />
+            </td>
+            <td style="text-align:right;font-weight:700;white-space:nowrap;" class="${r.tipo === 'receita' ? 'text-emerald' : 'text-rose'}">
+              ${r.tipo === 'receita' ? '+' : '-'} ${formatBRL(r.valor)}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateOfxRowCat(idx, newCat) {
+      parsedOfxRows[idx].categoria = newCat;
+      const subs = state.categories[newCat];
+      parsedOfxRows[idx].subcategoria = (Array.isArray(subs) && subs.length) ? subs[0] : 'Geral';
+      renderOfxTable();
+    }
+
+    function confirmOfxImport() {
+      const targetAcc = document.getElementById('ofxTargetAccount').value;
+      const defaultStatus = document.getElementById('ofxDefaultStatus').value;
+      const card = findCardByPayment(targetAcc);
+      const cartao = card ? card.nome : null;
+
+      const selectedRows = parsedOfxRows.filter(r => r.selected);
+      if (!selectedRows.length) return showToast('Selecione ao menos um lançamento.');
+
+      let createdCount = 0;
+
+      selectedRows.forEach((r, idx) => {
+        const grupoId = `ofxgrp_${Date.now()}_${idx}`;
+        if (r.recorrente) {
+          for (let m = 0; m < 12; m++) {
+            state.transactions.push({
+              id: `ofx_rec_${Date.now()}_${idx}_${m}_${Math.random().toString(36).slice(2, 6)}`,
+              fitid: m === 0 ? r.fitid : null,
+              data: addMonthsToDate(r.data, m),
+              tipo: r.tipo,
+              categoria: r.categoria,
+              subcategoria: r.subcategoria,
+              pagamento: targetAcc,
+              cartao,
+              descricao: r.descricao,
+              valor: Number(r.valor),
+              status: m === 0 ? defaultStatus : 'pendente',
+              parcela_atual: 1,
+              total_parcelas: 1,
+              grupo_id: grupoId
+            });
+            createdCount++;
+          }
+        } else if (r.totalParcelas > r.parcelaAtual) {
+          for (let p = r.parcelaAtual; p <= r.totalParcelas; p++) {
+            const offset = p - r.parcelaAtual;
+            state.transactions.push({
+              id: `ofx_parc_${Date.now()}_${idx}_${p}_${Math.random().toString(36).slice(2, 6)}`,
+              fitid: offset === 0 ? r.fitid : null,
+              data: addMonthsToDate(r.data, offset),
+              tipo: r.tipo,
+              categoria: r.categoria,
+              subcategoria: r.subcategoria,
+              pagamento: targetAcc,
+              cartao,
+              descricao: r.descricao,
+              valor: Number(r.valor),
+              status: offset === 0 ? defaultStatus : 'pendente',
+              parcela_atual: p,
+              total_parcelas: r.totalParcelas,
+              grupo_id: grupoId
+            });
+            createdCount++;
+          }
+        } else {
+          state.transactions.push({
+            id: `ofx_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+            fitid: r.fitid,
+            data: r.data,
+            tipo: r.tipo,
+            categoria: r.categoria,
+            subcategoria: r.subcategoria,
+            pagamento: targetAcc,
+            cartao,
+            descricao: r.descricao,
+            valor: Number(r.valor),
+            status: defaultStatus,
+            parcela_atual: r.parcelaAtual,
+            total_parcelas: r.totalParcelas
+          });
+          createdCount++;
+        }
+      });
+
+      saveLocalState();
+      pushAllToSupabase(true);
+      closeModal('ofxModal');
+      renderApp();
+      showToast(`${createdCount} lançamento(s) importado(s) com sucesso!`);
+    }
+
+    init();
+  </script>
+</body>
+</html>
