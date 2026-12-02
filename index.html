@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b0d12">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Finanças Kalebe • Controle Financeiro & Cartões</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Supabase JS SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        appbg: '#0b0d12',
+                        cardbg: '#141822',
+                        cardhover: '#1a202d',
+                        inputbg: '#0e1118',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0b0d12;
+            color: #f4f4f6;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0d12;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #252b3b;
+            border-radius: 9999px;
+        }
+        .fintech-card {
+            background: linear-gradient(155deg, rgba(20, 24, 34, 0.96), rgba(15, 18, 26, 0.98));
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom, 14px);
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.7;
+        }
+        /* Slider customizado para simulador */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #1d2332;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -6px;
+            background-color: #8b5cf6;
+            border: 2px solid #ffffff;
+            height: 20px;
+            width: 20px;
+            border-radius: 999px;
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.65);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Input de arquivo acessível para todos os navegadores mobile/desktop sem display:none */
+        .sr-file-input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row antialiased selection:bg-violet-500/30 selection:text-violet-200">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+    <!-- Modal de Confirmação Customizado (substitui alert/confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-[65] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="fintech-card rounded-2xl max-w-sm w-full p-6 border border-zinc-800">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="text-base font-bold text-white">Confirmar ação</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-zinc-400 mb-6 leading-relaxed">Deseja prosseguir?</p>
+            <div class="flex gap-3 justify-end">
+                <button type="button" id="confirm-cancel" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition">Cancelar</button>
+                <button type="button" id="confirm-ok" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Desktop -->
+    <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[#0e1118] border-r border-zinc-800/80 z-30">
+        <div class="p-6 flex items-center gap-3 border-b border-zinc-800/70">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-indigo-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-violet-600/20">
+                <i data-lucide="wallet" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-base tracking-tight text-white">Finanças Kalebe</h1>
+                <p class="text-[11px] text-zinc-400">Controle & Cartões</p>
+            </div>
+        </div>
+
+        <nav class="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto">
+            <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-zinc-400 hover:text-white hover:bg-cardbg">
+                <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                <span>Raio-X do Mês</span>
+            </button>
+            <button type="button" onclick="switchTab('cards')" data-tab="cards" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-zinc-400 hover:text-white hover:bg-cardbg">
+                <i data-lucide="credit-card" class="w-5 h-5"></i>
+                <span>Cartões & Faturas</span>
+            </button>
+            <button type="button" onclick="switchTab('statement')" data-tab="statement" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-zinc-400 hover:text-white hover:bg-cardbg">
+                <i data-lucide="receipt" class="w-5 h-5"></i>
+                <span>Extrato</span>
+            </button>
+            <button type="button" onclick="switchTab('forecast')" data-tab="forecast" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-zinc-400 hover:text-white hover:bg-cardbg">
+                <i data-lucide="calendar-clock" class="w-5 h-5"></i>
+                <span>Previsão Futura</span>
+            </button>
+            <button type="button" onclick="switchTab('categories')" data-tab="categories" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-zinc-400 hover:text-white hover:bg-cardbg">
+                <i data-lucide="tags" class="w-5 h-5"></i>
+                <span>Categorias</span>
+            </button>
+            <button type="button" onclick="switchTab('settings')" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition text-zinc-400 hover:text-white hover:bg-cardbg">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span>Ajustes & Nuvem</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-zinc-800/70 space-y-2.5">
+            <button type="button" onclick="openHouseModal()" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-xs font-semibold text-emerald-400 transition">
+                <i data-lucide="home" class="w-4 h-4"></i>
+                <span>+ Contas da Casa</span>
+            </button>
+            <button type="button" onclick="openTransactionModal()" class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Novo Lançamento</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Área Principal -->
+    <main class="flex-1 md:pl-64 pb-28 md:pb-10 min-h-screen flex flex-col">
+        
+        <!-- Cabeçalho Superior -->
+        <header class="sticky top-0 z-20 bg-appbg/90 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3.5 md:px-8 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 md:hidden">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-emerald-500 flex items-center justify-center">
+                    <i data-lucide="wallet" class="w-4 h-4 text-white"></i>
+                </div>
+                <span class="font-bold text-sm text-white">Finanças Kalebe</span>
+            </div>
+
+            <div class="hidden md:block">
+                <h2 id="page-title" class="text-lg font-bold text-white">Raio-X do Mês</h2>
+                <p id="page-subtitle" class="text-xs text-zinc-400">Visão analítica de receitas, compromissos e reserva de emergência</p>
+            </div>
+
+            <div class="flex items-center gap-2 ml-auto">
+                <button type="button" onclick="openOfxModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-300 text-xs font-semibold active:scale-95 transition" title="Importar extrato ou fatura .OFX">
+                    <i data-lucide="file-up" class="w-3.5 h-3.5"></i>
+                    <span>Importar OFX</span>
+                </button>
+
+                <button type="button" onclick="openHouseModal()" class="md:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold active:scale-95 transition">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                    <span>+ Casa</span>
