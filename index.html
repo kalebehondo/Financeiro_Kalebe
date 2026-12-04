@@ -199,7 +199,7 @@
             </div>
 
             <div class="flex items-center gap-2 ml-auto">
-                <button onclick="syncWithSupabaseNow()" id="header-sb-pill" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-xs font-semibold transition" title="Sincronização direta com Supabase">
+                <button onclick="syncBidirectionalNow()" id="header-sb-pill" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 text-emerald-300 text-xs font-semibold transition" title="Sincronizar agora com Supabase">
                     <span id="header-sb-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
                     <span id="header-sb-text">Supabase</span>
                 </button>
@@ -1531,20 +1531,23 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
             }
         }
 
+        let isSyncingNow = false;
+
         function isValidSupabaseKey(k) {
             const clean = safeStr(k);
             return Boolean(clean && !clean.includes('COLE_SUA_') && clean.length > 20);
         }
 
         function getActiveSupabaseConfig() {
-            const localUrl = safeStr(state.settings.supabaseUrl);
-            const localKey = safeStr(state.settings.supabaseKey);
             const directUrl = safeStr(SUPABASE_DIRECT_CONFIG.url);
             const directKey = isValidSupabaseKey(SUPABASE_DIRECT_CONFIG.anonKey) ? safeStr(SUPABASE_DIRECT_CONFIG.anonKey) : '';
+            const localUrl = safeStr(state.settings.supabaseUrl);
+            const localKey = safeStr(state.settings.supabaseKey);
 
-            const url = (localUrl || directUrl).replace(/\/$/, '');
-            const key = isValidSupabaseKey(localKey) ? localKey : directKey;
-            const source = isValidSupabaseKey(localKey) ? 'local' : (directKey ? 'direct' : 'missing');
+            // Prioriza sempre a configuração fixa do código para funcionar automático em qualquer aparelho
+            const url = (directUrl || localUrl).replace(/\/$/, '');
+            const key = directKey || (isValidSupabaseKey(localKey) ? localKey : '');
+            const source = directKey ? 'direct' : (isValidSupabaseKey(localKey) ? 'local' : 'missing');
             return { url, key, source };
         }
 
@@ -1553,82 +1556,109 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
             return Boolean(cfg.url && isValidSupabaseKey(cfg.key));
         }
 
-        function getSbHeaders() {
+        function getSbHeaders(extra = {}) {
             const cfg = getActiveSupabaseConfig();
             return {
                 'apikey': cfg.key,
                 'Authorization': `Bearer ${cfg.key}`,
                 'Content-Type': 'application/json',
-                'Prefer': 'resolution=merge-duplicates,return=minimal'
+                ...extra
             };
         }
 
         function updateSupabaseStatusUI(statusType, customLabel = null) {
             const dot = document.getElementById('header-sb-dot');
             const text = document.getElementById('header-sb-text');
-            const badges = [
-                document.getElementById('supabase-status-badge')
-            ].filter(Boolean);
+            const badge = document.getElementById('supabase-status-badge');
 
             if (statusType === 'online') {
+                const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                if (text) text.textContent = customLabel || 'Nuvem Ativa';
-                badges.forEach(badge => {
+                if (text) text.textContent = customLabel || `Nuvem • ${hora}`;
+                if (badge) {
                     badge.textContent = customLabel || 'Conectado Diretamente';
                     badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400';
-                });
+                }
             } else if (statusType === 'syncing') {
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-blue-400 animate-pulse';
                 if (text) text.textContent = 'Sincronizando...';
+            } else if (statusType === 'error') {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                if (text) text.textContent = customLabel || 'Erro Nuvem';
+                if (badge) {
+                    badge.textContent = customLabel || 'Falha na Sincronização';
+                    badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-400';
+                }
             } else {
                 const configured = isSupabaseConfigured();
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400';
                 if (text) text.textContent = customLabel || (configured ? 'Cache Local' : 'Configurar Key');
-                badges.forEach(badge => {
+                if (badge) {
                     badge.textContent = customLabel || (configured ? 'Aguardando Nuvem' : 'Chave Pendente no Código');
                     badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300';
-                });
+                }
             }
         }
 
         function toSupabaseRow(tx) {
+            const clean = sanitizeTransaction(tx);
+            if (!clean) return null;
             return {
-                id: safeStr(tx.id),
-                data: safeStr(tx.data),
-                tipo: safeStr(tx.tipo),
-                categoria: safeStr(tx.categoria),
-                subcategoria: safeStr(tx.subcategoria),
-                pagamento: safeStr(tx.pagamento),
-                descricao: safeStr(tx.descricao),
-                valor: Number(tx.valor || 0),
-                parcela_atual: tx.parcela_atual || 1,
-                parcela_total: tx.parcela_total || 1,
-                grupo_casa_id: tx.grupo_casa_id || null,
-                pago: Boolean(tx.pago)
+                id: clean.id,
+                data: clean.data,
+                tipo: clean.tipo,
+                categoria: clean.categoria,
+                subcategoria: clean.subcategoria,
+                pagamento: clean.pagamento,
+                descricao: clean.descricao,
+                valor: Number(clean.valor || 0),
+                parcela_atual: clean.parcela_atual || 1,
+                parcela_total: clean.parcela_total || 1,
+                grupo_casa_id: clean.grupo_casa_id || null,
+                pago: Boolean(clean.pago)
             };
         }
 
-        async function sbSyncTransactions(rows) {
+        async function sbSyncTransactions(rows, throwOnError = false) {
             if (!isSupabaseConfigured() || !Array.isArray(rows) || rows.length === 0) return;
+
+            // Remove duplicatas pelo ID antes do UPSERT para evitar erro 21000 no PostgreSQL
+            const uniqueMap = new Map();
+            rows.forEach(r => {
+                const mapped = toSupabaseRow(r);
+                if (mapped && mapped.id) uniqueMap.set(mapped.id, mapped);
+            });
+            const payload = Array.from(uniqueMap.values());
+            if (payload.length === 0) return;
+
             try {
+                isSyncingNow = true;
                 updateSupabaseStatusUI('syncing');
                 const cfg = getActiveSupabaseConfig();
-                const res = await fetch(`${cfg.url}/rest/v1/lancamentos`, {
+                const res = await fetch(`${cfg.url}/rest/v1/lancamentos?on_conflict=id`, {
                     method: 'POST',
-                    headers: getSbHeaders(),
-                    body: JSON.stringify(rows.map(toSupabaseRow))
+                    headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+                    body: JSON.stringify(payload)
                 });
-                if (!res.ok) throw new Error('Falha ao sincronizar lançamentos');
+                if (!res.ok) {
+                    const errBody = await res.text();
+                    throw new Error(`HTTP ${res.status}: ${errBody}`);
+                }
                 updateSupabaseStatusUI('online');
             } catch (e) {
-                console.warn('Falha ao sincronizar lancamentos no Supabase:', e);
-                updateSupabaseStatusUI('local');
+                console.error('Erro ao enviar lancamentos ao Supabase:', e);
+                updateSupabaseStatusUI('error');
+                if (throwOnError) throw e;
+                showToast('Falha ao enviar para o Supabase. Verifique o Script SQL.', 'error');
+            } finally {
+                isSyncingNow = false;
             }
         }
 
-        async function sbSyncMetadata() {
+        async function sbSyncMetadata(throwOnError = false) {
             if (!isSupabaseConfigured()) return;
             try {
+                isSyncingNow = true;
                 updateSupabaseStatusUI('syncing');
                 const cfg = getActiveSupabaseConfig();
                 const payload = [
@@ -1645,16 +1675,22 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
                         }
                     }
                 ];
-                const res = await fetch(`${cfg.url}/rest/v1/configuracoes`, {
+                const res = await fetch(`${cfg.url}/rest/v1/configuracoes?on_conflict=chave`, {
                     method: 'POST',
-                    headers: getSbHeaders(),
+                    headers: getSbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
                     body: JSON.stringify(payload)
                 });
-                if (!res.ok) throw new Error('Falha ao sincronizar configurações');
+                if (!res.ok) {
+                    const errBody = await res.text();
+                    throw new Error(`HTTP ${res.status}: ${errBody}`);
+                }
                 updateSupabaseStatusUI('online');
             } catch (e) {
-                console.warn('Falha ao sincronizar configuracoes no Supabase:', e);
-                updateSupabaseStatusUI('local');
+                console.error('Erro ao enviar configuracoes ao Supabase:', e);
+                updateSupabaseStatusUI('error');
+                if (throwOnError) throw e;
+            } finally {
+                isSyncingNow = false;
             }
         }
 
@@ -1672,10 +1708,7 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
             try {
                 updateSupabaseStatusUI('syncing');
                 const cfg = getActiveSupabaseConfig();
-                const headers = {
-                    'apikey': cfg.key,
-                    'Authorization': `Bearer ${cfg.key}`
-                };
+                const headers = getSbHeaders();
                 const [resTx, resCfg] = await Promise.all([
                     fetch(`${cfg.url}/rest/v1/lancamentos?id=neq.__none__`, { method: 'DELETE', headers }),
                     fetch(`${cfg.url}/rest/v1/configuracoes?chave=neq.__none__`, { method: 'DELETE', headers })
@@ -1685,7 +1718,7 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
                 showToast('Todos os dados na nuvem (Supabase) foram apagados!');
             } catch (e) {
                 console.error('Erro ao limpar nuvem:', e);
-                updateSupabaseStatusUI('local');
+                updateSupabaseStatusUI('error');
                 showToast('Erro ao limpar dados na nuvem. Verifique as políticas RLS no SQL.', 'error');
             }
         }
@@ -1695,30 +1728,36 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
             try {
                 const cfg = getActiveSupabaseConfig();
                 const formatted = ids.map(id => `"${safeStr(id)}"`).join(',');
-                await fetch(`${cfg.url}/rest/v1/lancamentos?id=in.(${encodeURIComponent(formatted)})`, {
+                const res = await fetch(`${cfg.url}/rest/v1/lancamentos?id=in.(${encodeURIComponent(formatted)})`, {
                     method: 'DELETE',
-                    headers: {
-                        'apikey': cfg.key,
-                        'Authorization': `Bearer ${cfg.key}`
-                    }
+                    headers: getSbHeaders()
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                updateSupabaseStatusUI('online');
             } catch (e) {
-                console.warn('Falha ao deletar no Supabase:', e);
+                console.error('Falha ao deletar no Supabase:', e);
+                updateSupabaseStatusUI('error');
+            }
+        }
+
+        async function syncBidirectionalNow() {
+            if (!isSupabaseConfigured()) return;
+            try {
+                updateSupabaseStatusUI('syncing');
+                if (state.transactions.length > 0) {
+                    await sbSyncTransactions(state.transactions, true);
+                }
+                await sbSyncMetadata(true);
+                await pullFromSupabase(true);
+                showToast(`Sincronizado! (${state.transactions.length} lançamentos na nuvem)`);
+            } catch (e) {
+                updateSupabaseStatusUI('error');
+                showToast(`Erro ao sincronizar: ${e.message}`, 'error');
             }
         }
 
         async function syncWithSupabaseNow() {
-            if (!isSupabaseConfigured()) return;
-            try {
-                updateSupabaseStatusUI('syncing');
-                if (state.transactions.length > 0) await sbSyncTransactions(state.transactions);
-                await sbSyncMetadata();
-                updateSupabaseStatusUI('online');
-                showToast('Dados sincronizados com o Supabase!');
-            } catch (e) {
-                updateSupabaseStatusUI('local');
-                showToast('Dados salvos localmente (aguardando conexão com Supabase).', 'error');
-            }
+            await syncBidirectionalNow();
         }
 
         async function testAndSaveSupabase() {
@@ -1728,46 +1767,50 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
             state.settings.supabaseKey = safeStr(keyInput ? keyInput.value : '');
             saveStateLocal();
             renderSettings();
-
-            try {
-                const cfg = getActiveSupabaseConfig();
-                const res = await fetch(`${cfg.url}/rest/v1/lancamentos?select=id&limit=1`, {
-                    headers: {
-                        'apikey': cfg.key,
-                        'Authorization': `Bearer ${cfg.key}`
-                    }
-                });
-                if (!res.ok) throw new Error('Erro HTTP');
-                if (state.transactions.length > 0) await sbSyncTransactions(state.transactions);
-                await sbSyncMetadata();
-                updateSupabaseStatusUI('online');
-                showToast('Instância Supabase atualizada e sincronizada!');
-            } catch (e) {
-                updateSupabaseStatusUI('local');
-                showToast('Falha na conexão. Verifique URL, Key e rode o Script SQL.', 'error');
-            }
+            await syncBidirectionalNow();
         }
 
         async function pullFromSupabase(silent = false) {
-            if (!isSupabaseConfigured()) return;
+            if (!isSupabaseConfigured() || isSyncingNow) return;
             try {
+                isSyncingNow = true;
                 updateSupabaseStatusUI('syncing');
                 const cfg = getActiveSupabaseConfig();
-                const headers = {
-                    'apikey': cfg.key,
-                    'Authorization': `Bearer ${cfg.key}`
-                };
+                const headers = getSbHeaders();
                 const [txRes, cfgRes] = await Promise.all([
-                    fetch(`${cfg.url}/rest/v1/lancamentos?select=*`, { headers }),
+                    fetch(`${cfg.url}/rest/v1/lancamentos?select=*&limit=10000`, { headers }),
                     fetch(`${cfg.url}/rest/v1/configuracoes?select=*`, { headers })
                 ]);
-                if (!txRes.ok) throw new Error('Erro ao baixar lançamentos');
+                if (!txRes.ok) {
+                    const errBody = await txRes.text();
+                    throw new Error(`HTTP ${txRes.status}: ${errBody}`);
+                }
 
                 const rows = await txRes.json();
                 if (Array.isArray(rows)) {
-                    if (rows.length > 0 || state.settings.hasCloudSynced || !silent) {
-                        state.transactions = rows.map(sanitizeTransaction).filter(Boolean);
+                    const cloudClean = rows.map(sanitizeTransaction).filter(Boolean);
+
+                    if (!state.settings.v2CloudMerged && state.transactions.length > 0) {
+                        // Na primeira sincronização após atualizar o app, mescla dados locais e da nuvem sem perder nenhum lançamento
+                        const mergedMap = new Map();
+                        cloudClean.forEach(item => mergedMap.set(item.id, item));
+                        state.transactions.forEach(item => mergedMap.set(item.id, item));
+                        state.transactions = Array.from(mergedMap.values());
+                        state.settings.v2CloudMerged = true;
+                        state.settings.hasCloudSynced = true;
+                        saveStateLocal();
+                        refreshAllViews();
+
+                        isSyncingNow = false;
+                        await sbSyncTransactions(state.transactions, true);
+                        await sbSyncMetadata(true);
+                        updateSupabaseStatusUI('online');
+                        if (!silent) showToast(`${state.transactions.length} lançamento(s) unificado(s) e sincronizado(s)!`);
+                        return;
                     }
+
+                    state.transactions = cloudClean;
+                    state.settings.v2CloudMerged = true;
                     state.settings.hasCloudSynced = true;
                 }
 
@@ -1795,10 +1838,13 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
                 saveStateLocal();
                 refreshAllViews();
                 updateSupabaseStatusUI('online');
-                if (!silent) showToast(`${state.transactions.length} lançamento(s) sincronizado(s) da nuvem!`);
+                if (!silent) showToast(`${state.transactions.length} lançamento(s) baixado(s) da nuvem!`);
             } catch (e) {
-                updateSupabaseStatusUI('local');
-                if (!silent) showToast('Não foi possível conectar ao Supabase agora. Usando dados locais.', 'error');
+                console.error('Erro ao baixar do Supabase:', e);
+                updateSupabaseStatusUI('error');
+                if (!silent) showToast(`Falha ao baixar da nuvem: ${e.message}`, 'error');
+            } finally {
+                isSyncingNow = false;
             }
         }
 
@@ -4636,8 +4682,8 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
         // 17. INICIALIZAÇÃO E SINCRONIZAÇÃO AUTOMÁTICA MULTI-DISPOSITIVO
         let lastAutoPullTs = 0;
         function triggerAutoPull(force = false) {
-            if (!isSupabaseConfigured()) {
-                updateSupabaseStatusUI('local');
+            if (!isSupabaseConfigured() || isSyncingNow) {
+                if (!isSupabaseConfigured()) updateSupabaseStatusUI('local');
                 return;
             }
             const now = Date.now();
@@ -4656,12 +4702,18 @@ CREATE POLICY "Acesso total configuracoes" ON configuracoes FOR ALL USING (true)
             triggerAutoPull(false);
         });
 
+        // Verifica novidades na nuvem a cada 15 segundos enquanto o app estiver aberto
+        setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                triggerAutoPull(false);
+            }
+        }, 15000);
+
         window.onload = function () {
             loadState();
             populatePaymentSelects();
             switchTab('dashboard');
             lucide.createIcons();
-            // Sincroniza diretamente com o Supabase ao abrir sem exigir vínculo manual
             triggerAutoPull(true);
         };
     </script>
